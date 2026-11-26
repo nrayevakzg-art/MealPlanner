@@ -30,12 +30,42 @@ const RECIPES = [
   {id:'pancakes', category:'dessert', name:'Блинчики', ingredients:{milk:100, flour:50, egg:30, sugar:10, oil:5, salt:1}}
 ];
 const recipeById = new Map(RECIPES.map(recipe => [recipe.id, recipe]));
+// Даже при 28 одинаковых блюдах на 100 человек сумма остаётся точным целым.
+const MAX_PORTION_GRAMS = Math.floor(Number.MAX_SAFE_INTEGER / (28 * 100));
 const peopleInput = document.querySelector('#people');
 const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
-let state = {people:1, menu:{}};
+let state = {people:1, menu:{}, customProducts:{}, customRecipes:[]};
 let peopleValid = true;
+let ingredientSequence = 0;
+
+function cleanName(value) {
+  return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+}
+
+function nameKey(value) {
+  return cleanName(value).toLocaleLowerCase('ru-RU');
+}
+
+function validGrams(value) {
+  return Number.isSafeInteger(value) && value > 0 && value <= MAX_PORTION_GRAMS;
+}
+
+function isRecord(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function findProduct(name, products = PRODUCTS) {
+  const key = nameKey(name);
+  return Object.keys(products).find(id => nameKey(products[id][0]) === key);
+}
+
+function nextId(prefix, exists) {
+  let n = 1;
+  while (exists(`${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+}
 
 function validPeople(value) {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100;
@@ -51,15 +81,54 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw === null) return;
     const saved = JSON.parse(raw);
-    if (!saved || !validPeople(saved.people) || !saved.menu || typeof saved.menu !== 'object' || Array.isArray(saved.menu)) throw new Error('Invalid state');
+    if (!isRecord(saved)) throw new Error('Invalid state');
+    let damaged = !validPeople(saved.people);
+    const customProducts = {};
+    if (saved.customProducts !== undefined && !isRecord(saved.customProducts)) damaged = true;
+    if (isRecord(saved.customProducts)) {
+      for (const [id, product] of Object.entries(saved.customProducts)) {
+        if (!/^user-product-[1-9]\d*$/.test(id) || !Array.isArray(product) ||
+            !cleanName(product[0]) || cleanName(product[0]).length > 80 ||
+            !Number.isInteger(product[1]) || !GROUPS[product[1]] || findProduct(product[0])) {
+          damaged = true;
+          continue;
+        }
+        customProducts[id] = [cleanName(product[0]), product[1]];
+        PRODUCTS[id] = customProducts[id];
+      }
+    }
+    const customRecipes = [];
+    if (saved.customRecipes !== undefined && !Array.isArray(saved.customRecipes)) damaged = true;
+    if (Array.isArray(saved.customRecipes)) {
+      for (const recipe of saved.customRecipes) {
+        if (!isRecord(recipe) || typeof recipe.id !== 'string' || !/^user-recipe-[1-9]\d*$/.test(recipe.id) || recipeById.has(recipe.id) ||
+            !cleanName(recipe.name) || cleanName(recipe.name).length > 100 ||
+            !CATEGORIES.some(([id]) => id === recipe.category) ||
+            RECIPES.some(r => r.category === recipe.category && nameKey(r.name) === nameKey(recipe.name)) ||
+            !isRecord(recipe.ingredients) || !Object.keys(recipe.ingredients).length ||
+            !Object.entries(recipe.ingredients).every(([id, grams]) => Object.hasOwn(PRODUCTS, id) && validGrams(grams))) {
+          damaged = true;
+          continue;
+        }
+        const restored = {id:recipe.id, name:cleanName(recipe.name), category:recipe.category, ingredients:{...recipe.ingredients}};
+        customRecipes.push(restored);
+        RECIPES.push(restored);
+        recipeById.set(restored.id, restored);
+      }
+    }
     const menu = {};
-    for (const [key, id] of Object.entries(saved.menu)) {
+    if (!isRecord(saved.menu)) damaged = true;
+    for (const [key, id] of Object.entries(isRecord(saved.menu) ? saved.menu : {})) {
       const match = /^([0-6])-(first|main|salad|dessert)$/.exec(key);
       const recipe = recipeById.get(id);
-      if (!match || !recipe || recipe.category !== match[2]) throw new Error('Invalid selection');
+      if (!match || !recipe || recipe.category !== match[2]) {
+        damaged = true;
+        continue;
+      }
       menu[key] = id;
     }
-    state = {people:saved.people, menu};
+    state = {people:validPeople(saved.people) ? saved.people : 1, menu, customProducts, customRecipes};
+    if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.');
   } catch {
     notifyStorage('Не удалось восстановить меню. Можно составить новое; оно сохранится, если хранилище браузера доступно.');
   }
@@ -69,13 +138,16 @@ function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     storageMessage.hidden = true;
+    return true;
   } catch {
     notifyStorage('Браузер не даёт сохранить меню. Расчёт работает, но после закрытия или обновления страницы изменения могут пропасть.');
+    return false;
   }
 }
 
 function buildWeek() {
   const week = document.querySelector('#week');
+  week.replaceChildren();
   DAYS.forEach((day, index) => {
     const card = document.createElement('article');
     card.className = `day${index >= 5 ? ' weekend' : ''}`;
@@ -190,6 +262,7 @@ function renderShopping() {
 
 function buildRecipeReference() {
   const reference = document.querySelector('#recipe-reference');
+  reference.replaceChildren();
   RECIPES.forEach(recipe => {
     const title = document.createElement('h3');
     title.textContent = `${recipe.name} · на 1 порцию`;
@@ -197,6 +270,215 @@ function buildRecipeReference() {
     ingredients.textContent = Object.entries(recipe.ingredients).map(([id, grams]) => `${PRODUCTS[id][0]} — ${grams} г`).join('; ') + '.';
     reference.append(title, ingredients);
   });
+}
+
+// Сначала проверяем всю форму. Каталог меняется только после успешной проверки.
+function prepareCustomRecipe(name, category, rows) {
+  const errors = {name:'', category:'', form:'', rows:[]};
+  name = cleanName(name);
+  if (!name || name.length > 100) errors.name = 'Введи название блюда от 1 до 100 символов.';
+  else if (RECIPES.some(r => r.category === category && nameKey(r.name) === nameKey(name))) errors.name = 'Блюдо с таким названием уже есть в этой категории.';
+  if (!CATEGORIES.some(([id]) => id === category)) errors.category = 'Выбери категорию блюда.';
+  if (!rows.length) errors.form = 'Добавь хотя бы 1 ингредиент.';
+  const products = {...PRODUCTS};
+  const newProducts = {};
+  const ingredients = {};
+  rows.forEach((row, index) => {
+    const productName = cleanName(row.name);
+    const grams = Number(row.grams);
+    let id = findProduct(productName, products);
+    const error = {name:'', group:'', grams:''};
+    if (!productName || productName.length > 80) error.name = 'Введи название продукта от 1 до 80 символов.';
+    if (String(row.grams).trim() === '' || !validGrams(grams)) error.grams = `Введи целое число граммов от 1 до ${MAX_PORTION_GRAMS.toLocaleString('ru-RU')}.`;
+    const group = row.group === '' ? -1 : Number(row.group);
+    if (!id && (!Number.isInteger(group) || !GROUPS[group])) error.group = 'Для нового продукта выбери категорию закупки.';
+    if (!Object.values(error).some(Boolean)) {
+      if (!id) {
+        id = nextId('user-product-', key => Object.hasOwn(products, key));
+        products[id] = [productName, group];
+        newProducts[id] = products[id];
+      }
+      const total = (ingredients[id] || 0) + grams;
+      if (!validGrams(total)) error.grams = 'Суммарный вес этого продукта слишком большой. Уменьши количество.';
+      else ingredients[id] = total;
+    }
+    errors.rows[index] = error;
+  });
+  const valid = !errors.name && !errors.category && !errors.form && errors.rows.every(row => !Object.values(row).some(Boolean));
+  return {valid, errors, newProducts, recipe:{id:nextId('user-recipe-', id => recipeById.has(id)), name, category, ingredients}};
+}
+
+function setFieldError(input, message) {
+  input.setAttribute('aria-invalid', String(Boolean(message)));
+  const error = document.getElementById(`${input.id}-error`);
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+function createRecipeField(labelText, input, wrapper) {
+  const field = document.createElement('div');
+  field.className = 'recipe-field';
+  const label = document.createElement('label');
+  label.htmlFor = input.id;
+  label.textContent = labelText;
+  const error = document.createElement('p');
+  error.id = `${input.id}-error`;
+  error.className = 'error';
+  error.hidden = true;
+  input.setAttribute('aria-describedby', error.id);
+  field.append(label, input, error);
+  wrapper.append(field);
+  return field;
+}
+
+function addIngredientRow() {
+  const index = ++ingredientSequence;
+  const row = document.createElement('div');
+  row.className = 'ingredient-row';
+  const fields = document.createElement('div');
+  fields.className = 'ingredient-fields';
+  const name = document.createElement('input');
+  name.id = `ingredient-${index}-name`;
+  name.type = 'text';
+  name.maxLength = 80;
+  name.required = true;
+  name.placeholder = 'Выбери или введи продукт';
+  name.setAttribute('list', 'product-options');
+  name.dataset.field = 'name';
+  const nameField = createRecipeField('Продукт', name, fields);
+  const productMode = document.createElement('button');
+  productMode.type = 'button';
+  productMode.className = 'product-mode';
+  productMode.textContent = 'Ввести свой продукт';
+  productMode.setAttribute('aria-pressed', 'false');
+  let customInput = false;
+  productMode.addEventListener('click', () => {
+    customInput = !customInput;
+    if (customInput) name.removeAttribute('list');
+    else name.setAttribute('list', 'product-options');
+    name.placeholder = customInput ? 'Введи название своего продукта' : 'Выбери или введи продукт';
+    productMode.textContent = customInput ? 'Показать список продуктов' : 'Ввести свой продукт';
+    productMode.setAttribute('aria-pressed', String(customInput));
+    name.focus();
+  });
+  nameField.append(productMode);
+  const group = document.createElement('select');
+  group.id = `ingredient-${index}-group`;
+  group.dataset.field = 'group';
+  group.add(new Option('Выбери категорию', ''));
+  GROUPS.forEach((label, id) => group.add(new Option(label, String(id))));
+  createRecipeField('Категория закупки', group, fields);
+  const grams = document.createElement('input');
+  grams.id = `ingredient-${index}-grams`;
+  grams.type = 'number';
+  grams.min = '1';
+  grams.max = String(MAX_PORTION_GRAMS);
+  grams.step = '1';
+  grams.inputMode = 'numeric';
+  grams.required = true;
+  grams.placeholder = 'Например, 100';
+  grams.dataset.field = 'grams';
+  createRecipeField('Вес, г', grams, fields);
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'remove-ingredient';
+  remove.textContent = 'Убрать';
+  remove.setAttribute('aria-label', `Убрать ингредиент ${index}`);
+  remove.addEventListener('click', () => {
+    row.remove();
+    document.querySelector('#add-ingredient').focus();
+  });
+  name.addEventListener('input', () => {
+    const id = findProduct(name.value);
+    group.disabled = Boolean(id);
+    if (id) {
+      group.value = String(PRODUCTS[id][1]);
+      setFieldError(group, '');
+    } else if (group.dataset.existing === 'true') group.value = '';
+    group.dataset.existing = String(Boolean(id));
+    setFieldError(name, '');
+  });
+  group.addEventListener('change', () => setFieldError(group, ''));
+  grams.addEventListener('input', () => setFieldError(grams, ''));
+  fields.append(remove);
+  row.append(fields);
+  document.querySelector('#ingredient-rows').append(row);
+  return name;
+}
+
+function refreshProducts() {
+  const options = document.querySelector('#product-options');
+  options.replaceChildren();
+  Object.values(PRODUCTS).sort((a, b) => a[0].localeCompare(b[0], 'ru')).forEach(([name]) => {
+    const option = document.createElement('option');
+    option.value = name;
+    options.append(option);
+  });
+}
+
+function renderCustomRecipes() {
+  const list = document.querySelector('#custom-recipe-list');
+  list.replaceChildren();
+  if (!state.customRecipes.length) {
+    const empty = document.createElement('p');
+    empty.className = 'no-custom-recipes';
+    empty.textContent = 'Здесь будут твои рецепты. Пока можно выбрать блюда из готового набора ниже.';
+    list.append(empty);
+    return;
+  }
+  state.customRecipes.forEach(recipe => {
+    const card = document.createElement('article');
+    card.className = 'custom-recipe-card';
+    const title = document.createElement('h3');
+    title.textContent = recipe.name;
+    const meta = document.createElement('p');
+    meta.className = 'recipe-meta';
+    meta.textContent = `${CATEGORIES.find(([id]) => id === recipe.category)[1]} · на 1 порцию`;
+    const ingredients = document.createElement('p');
+    ingredients.textContent = Object.entries(recipe.ingredients).map(([id, grams]) => `${PRODUCTS[id][0]} — ${grams.toLocaleString('ru-RU')} г`).join('; ') + '.';
+    card.append(title, meta, ingredients);
+    list.append(card);
+  });
+}
+
+function submitCustomRecipe(event) {
+  event.preventDefault();
+  const name = document.querySelector('#recipe-name');
+  const category = document.querySelector('#recipe-category');
+  const rows = [...document.querySelectorAll('.ingredient-row')];
+  const rowFields = rows.map(row => Object.fromEntries(['name', 'group', 'grams'].map(key => [key, row.querySelector(`[data-field="${key}"]`)])));
+  const result = prepareCustomRecipe(name.value, category.value, rowFields.map(fields => ({name:fields.name.value, group:fields.group.value, grams:fields.grams.value})));
+  setFieldError(name, result.errors.name);
+  setFieldError(category, result.errors.category);
+  rowFields.forEach((fields, index) => {
+    for (const key of ['name', 'group', 'grams']) setFieldError(fields[key], result.errors.rows[index][key]);
+  });
+  const formError = document.querySelector('#recipe-form-error');
+  formError.hidden = result.valid;
+  formError.textContent = result.errors.form || 'Проверь выделенные поля. Рецепт пока не сохранён.';
+  document.querySelector('#recipe-feedback').hidden = true;
+  if (!result.valid) {
+    document.querySelector('#recipe-form [aria-invalid="true"]')?.focus();
+    return;
+  }
+  Object.assign(PRODUCTS, result.newProducts);
+  Object.assign(state.customProducts, result.newProducts);
+  RECIPES.push(result.recipe);
+  recipeById.set(result.recipe.id, result.recipe);
+  state.customRecipes.push(result.recipe);
+  const saved = saveState();
+  buildWeek();
+  buildRecipeReference();
+  refreshProducts();
+  renderCustomRecipes();
+  renderShopping();
+  document.querySelector('#recipe-form').reset();
+  document.querySelector('#ingredient-rows').replaceChildren();
+  addIngredientRow();
+  const feedback = document.querySelector('#recipe-feedback');
+  feedback.textContent = saved ? `Рецепт «${result.recipe.name}» сохранён. Выбери его в меню в категории «${CATEGORIES.find(([id]) => id === result.recipe.category)[1]}».` : `Рецепт «${result.recipe.name}» добавлен только в текущее окно. Браузер не дал сохранить его после обновления страницы.`;
+  feedback.hidden = false;
+  document.querySelector('#recipe-name').focus();
 }
 
 peopleInput.max = '100';
@@ -218,3 +500,8 @@ peopleInput.value = state.people;
 buildWeek();
 buildRecipeReference();
 renderShopping();
+refreshProducts();
+renderCustomRecipes();
+addIngredientRow();
+document.querySelector('#add-ingredient').addEventListener('click', () => addIngredientRow().focus());
+document.querySelector('#recipe-form').addEventListener('submit', submitCustomRecipe);
