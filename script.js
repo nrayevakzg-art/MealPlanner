@@ -41,6 +41,9 @@ const storageMessage = document.querySelector('#storage-message');
 let state = {people:1, menu:{}, customProducts:{}, customRecipes:[]};
 let peopleValid = true;
 let ingredientSequence = 0;
+const moveControls = new Map();
+const moveTargets = new Map();
+let activeMoveKey = null;
 
 function cleanName(value) {
   return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
@@ -148,6 +151,9 @@ function saveState() {
 }
 
 function buildWeek() {
+  activeMoveKey = null;
+  moveControls.clear();
+  moveTargets.clear();
   const week = document.querySelector('#week');
   week.replaceChildren();
   DAYS.forEach((day, index) => {
@@ -163,7 +169,15 @@ function buildWeek() {
     number.className = 'day-number';
     number.textContent = String(index + 1).padStart(2, '0');
     number.setAttribute('aria-hidden', 'true');
-    heading.append(title, number);
+    const targetButton = document.createElement('button');
+    targetButton.type = 'button';
+    targetButton.className = 'move-target';
+    targetButton.textContent = day;
+    targetButton.hidden = true;
+    targetButton.setAttribute('aria-label', `Перетащить блюдо на ${day.toLowerCase()}`);
+    targetButton.addEventListener('click', () => moveControls.get(activeMoveKey)?.chooseDay(index));
+    moveTargets.set(index, {button:targetButton, title, card});
+    heading.append(title, targetButton, number);
     const fields = document.createElement('div');
     fields.className = 'day-fields';
     CATEGORIES.forEach(([category, labelText]) => {
@@ -181,18 +195,147 @@ function buildWeek() {
       select.value = state.menu[key] || '';
       select.classList.toggle('chosen', Boolean(select.value));
       select.addEventListener('change', () => {
+        closeMovePanels();
         if (select.value) state.menu[key] = select.value;
         else delete state.menu[key];
         select.classList.toggle('chosen', Boolean(select.value));
+        moveControls.get(key).button.hidden = !select.value;
+        document.querySelector('#menu-feedback').hidden = true;
         saveState();
         renderShopping();
       });
       field.append(label, select);
+      addMoveControls(field, key, index, category, labelText);
       fields.append(field);
     });
     card.append(heading, fields);
     week.append(card);
   });
+}
+
+function closeMovePanels() {
+  activeMoveKey = null;
+  for (const {button, title, card} of moveTargets.values()) {
+    button.hidden = true;
+    title.hidden = false;
+    card.classList.remove('move-source', 'move-destination');
+  }
+  for (const {button, panel} of moveControls.values()) {
+    panel.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+  }
+}
+
+// Создаёт новое меню, не меняя исходное. Целевое блюдо возвращается на место исходного.
+function createMovedMenu(menu, sourceKey, targetDay) {
+  const source = /^([0-6])-(first|main|salad|dessert)$/.exec(sourceKey);
+  if (!source || !Number.isInteger(targetDay) || targetDay < 0 || targetDay > 6 || Number(source[1]) === targetDay) return null;
+  const sourceId = menu[sourceKey];
+  const sourceRecipe = recipeById.get(sourceId);
+  if (!sourceRecipe || sourceRecipe.category !== source[2]) return null;
+  const targetKey = `${targetDay}-${source[2]}`;
+  const targetId = menu[targetKey];
+  if (targetId && recipeById.get(targetId)?.category !== source[2]) return null;
+  const next = {...menu, [targetKey]:sourceId};
+  if (targetId) next[sourceKey] = targetId;
+  else delete next[sourceKey];
+  return next;
+}
+
+function addMoveControls(field, key, sourceDay, category, labelText) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'move-button';
+  button.textContent = 'Перетащить';
+  button.hidden = !state.menu[key];
+  button.setAttribute('aria-label', `Перетащить блюдо: ${DAYS[sourceDay]}, ${labelText.toLowerCase()}`);
+  button.setAttribute('aria-expanded', 'false');
+  const panel = document.createElement('div');
+  panel.id = `move-panel-${key}`;
+  panel.className = 'move-panel';
+  panel.hidden = true;
+  button.setAttribute('aria-controls', panel.id);
+  const preview = document.createElement('p');
+  preview.className = 'move-preview';
+  preview.setAttribute('role', 'status');
+  const confirm = document.createElement('button');
+  confirm.type = 'button';
+  confirm.className = 'button-primary';
+  confirm.textContent = 'Поменять местами';
+  confirm.hidden = true;
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = 'Отмена';
+  const actions = document.createElement('div');
+  actions.className = 'move-actions';
+  actions.append(confirm, cancel);
+  panel.append(preview, actions);
+  field.append(button, panel);
+  moveControls.set(key, {button, panel, chooseDay});
+  let expected = null;
+
+  function chooseDay(day) {
+    if (activeMoveKey !== key) return;
+    const next = createMovedMenu(state.menu, key, day);
+    if (!next) return;
+    const targetKey = `${day}-${category}`;
+    expected = {sourceId:state.menu[key], targetId:state.menu[targetKey], targetKey, day};
+    if (!expected.targetId) {
+      finishMove();
+      return;
+    }
+    preview.textContent = `${DAYS[sourceDay]}: «${recipeById.get(expected.sourceId).name}». ${DAYS[day]}: «${recipeById.get(expected.targetId).name}». Поменять эти блюда местами?`;
+    confirm.hidden = false;
+    confirm.focus();
+  }
+
+  function finishMove() {
+    if (activeMoveKey !== key || !expected) return;
+    if (state.menu[key] !== expected.sourceId || state.menu[expected.targetKey] !== expected.targetId) {
+      chooseDay(expected.day);
+      return;
+    }
+    const next = createMovedMenu(state.menu, key, expected.day);
+    if (!next) return;
+    state.menu = next;
+    const saved = saveState();
+    const text = expected.targetId ? `Блюда поменялись местами: ${DAYS[sourceDay]} ↔ ${DAYS[expected.day]}.` : `Блюдо перенесено: ${DAYS[sourceDay]} → ${DAYS[expected.day]}.`;
+    const targetKey = expected.targetKey;
+    buildWeek();
+    renderShopping();
+    const feedback = document.querySelector('#menu-feedback');
+    feedback.textContent = `${text} Закупка на неделю не изменилась.${saved ? '' : ' Изменение действует только в текущем окне: сохранить его в браузере не удалось.'}`;
+    feedback.hidden = false;
+    document.getElementById(targetKey)?.focus();
+  }
+
+  button.addEventListener('click', () => {
+    const wasOpen = activeMoveKey === key;
+    closeMovePanels();
+    if (wasOpen) return;
+    activeMoveKey = key;
+    expected = null;
+    confirm.hidden = true;
+    preview.textContent = 'Нажми на нужный день. Если место занято, появится подтверждение обмена.';
+    panel.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    for (const [day, target] of moveTargets) {
+      target.button.hidden = day === sourceDay;
+      target.title.hidden = day !== sourceDay;
+      target.card.classList.add(day === sourceDay ? 'move-source' : 'move-destination');
+    }
+  });
+  cancel.addEventListener('click', () => {
+    closeMovePanels();
+    button.focus();
+  });
+  panel.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      closeMovePanels();
+      button.focus();
+    }
+  });
+  confirm.addEventListener('click', finishMove);
 }
 
 function calculateShopping(menu, people) {

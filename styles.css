@@ -20,6 +20,15 @@
 .recipe-field select:disabled { opacity: 1; color: var(--muted); background: var(--tint); }
 .recipe-field [aria-invalid="true"] { border-color: #a32e23; }
 .product-mode { margin-top: 8px; max-width: 100%; text-align: left; }
+.move-source { border-color: var(--green); }
+.move-destination { border-color: var(--orange); }
+.move-target { min-width: 0; max-width: 100%; padding: 8px; text-align: left; overflow-wrap: anywhere; font-weight: 700; }
+.move-button { margin-top: 8px; width: 100%; }
+.move-panel { margin-top: 10px; padding: 12px; border: 1px solid #c7d1bd; border-radius: 9px; background: var(--tint); }
+.move-preview { margin: 12px 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.move-actions { display: flex; flex-direction: column; gap: 8px; }
+.move-actions button { width: 100%; white-space: normal; overflow-wrap: anywhere; }
+button:disabled { opacity: .55; cursor: default; }
 .ingredients-heading { margin: 24px 0 8px; font-size: 17px; }
 .form-hint { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0 0 16px; }
 .ingredient-row { padding: 18px 0; border-top: 1px solid var(--line); }
