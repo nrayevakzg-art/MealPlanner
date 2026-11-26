@@ -3,17 +3,19 @@
 const STORAGE_KEY = 'menu-doma-v1';
 const DAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 const CATEGORIES = [['first', 'Первое'], ['main', 'Второе'], ['salad', 'Салат'], ['dessert', 'Десерт']];
-const GROUPS = ['Молочка', 'Крупы', 'Мясо/рыба/птица', 'Другое'];
+// Старые номера категорий сохраняются: свои продукты уже записаны с ними.
+const GROUPS = ['Молочка', 'Крупы', 'Мясо/рыба/птица', 'Другое', 'Овощи', 'Фрукты', 'Специи'];
+const GROUP_ORDER = [0, 1, 2, 4, 5, 6, 3];
 const PRODUCTS = {
-  potato: ['Картофель', 3], carrot: ['Морковь', 3], onion: ['Лук репчатый', 3],
-  cabbage: ['Капуста', 3], beet: ['Свёкла', 3], tomatoPaste: ['Томатная паста', 3],
+  potato: ['Картофель', 4], carrot: ['Морковь', 4], onion: ['Лук репчатый', 4],
+  cabbage: ['Капуста', 4], beet: ['Свёкла', 4], tomatoPaste: ['Томатная паста', 3],
   chicken: ['Куриное филе', 2], beef: ['Говядина', 2], fish: ['Филе минтая', 2],
   rice: ['Рис', 1], buckwheat: ['Гречка', 1], pasta: ['Макароны', 1],
-  cucumber: ['Огурцы', 3], tomato: ['Помидоры', 3], greens: ['Зелень', 3],
-  oil: ['Растительное масло', 3], salt: ['Соль', 3], sugar: ['Сахар', 3],
+  cucumber: ['Огурцы', 4], tomato: ['Помидоры', 4], greens: ['Зелень', 4],
+  oil: ['Растительное масло', 3], salt: ['Соль', 6], sugar: ['Сахар', 3],
   curd: ['Творог', 0], milk: ['Молоко', 0], butter: ['Сливочное масло', 0], sourCream: ['Сметана', 0],
-  egg: ['Яйца (вес со скорлупой)', 3], flour: ['Пшеничная мука', 3], apple: ['Яблоки', 3],
-  raisins: ['Изюм', 3], honey: ['Мёд', 3]
+  egg: ['Яйца (вес со скорлупой)', 3], flour: ['Пшеничная мука', 3], apple: ['Яблоки', 5],
+  raisins: ['Изюм', 5], honey: ['Мёд', 3]
 };
 const RECIPES = [
   {id:'chicken-soup', category:'first', name:'Куриный суп', ingredients:{chicken:70, potato:100, carrot:25, onion:20, pasta:15, salt:1}},
@@ -234,7 +236,8 @@ function renderShopping() {
   const totals = calculateShopping(state.menu, state.people);
   const grid = document.createElement('div');
   grid.className = 'shopping-grid';
-  GROUPS.forEach((group, groupIndex) => {
+  GROUP_ORDER.forEach(groupIndex => {
+    const group = GROUPS[groupIndex];
     const entries = Object.entries(totals).filter(([id]) => PRODUCTS[id][1] === groupIndex).sort(([a], [b]) => PRODUCTS[a][0].localeCompare(PRODUCTS[b][0], 'ru'));
     if (!entries.length) return;
     const section = document.createElement('section');
@@ -366,7 +369,7 @@ function addIngredientRow() {
   group.id = `ingredient-${index}-group`;
   group.dataset.field = 'group';
   group.add(new Option('Выбери категорию', ''));
-  GROUPS.forEach((label, id) => group.add(new Option(label, String(id))));
+  GROUP_ORDER.forEach(id => group.add(new Option(GROUPS[id], String(id))));
   createRecipeField('Категория закупки', group, fields);
   const grams = document.createElement('input');
   grams.id = `ingredient-${index}-grams`;
