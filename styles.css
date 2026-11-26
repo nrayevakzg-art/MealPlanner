@@ -23,7 +23,10 @@
 .move-source { border-color: var(--green); }
 .move-destination { border-color: var(--orange); }
 .move-target { min-width: 0; max-width: 100%; padding: 8px; text-align: left; overflow-wrap: anywhere; font-weight: 700; }
-.move-button { margin-top: 8px; width: 100%; }
+.move-button { margin-top: 8px; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; overflow-wrap: anywhere; white-space: normal; text-align: left; }
+.move-button::before { content: "⠿ "; }
+.move-button.dragging { opacity: .6; cursor: grabbing; }
+.day.drag-over { outline: 3px solid var(--green); outline-offset: 2px; background: var(--tint); }
 .move-panel { margin-top: 10px; padding: 12px; border: 1px solid #c7d1bd; border-radius: 9px; background: var(--tint); }
 .move-preview { margin: 12px 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .move-actions { display: flex; flex-direction: column; gap: 8px; }

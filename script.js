@@ -44,6 +44,8 @@ let ingredientSequence = 0;
 const moveControls = new Map();
 const moveTargets = new Map();
 let activeMoveKey = null;
+let dishDrag = null;
+let ignoreMoveClickUntil = 0;
 
 function cleanName(value) {
   return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
@@ -151,6 +153,7 @@ function saveState() {
 }
 
 function buildWeek() {
+  stopDishDrag();
   activeMoveKey = null;
   moveControls.clear();
   moveTargets.clear();
@@ -159,6 +162,7 @@ function buildWeek() {
   DAYS.forEach((day, index) => {
     const card = document.createElement('article');
     card.className = `day${index >= 5 ? ' weekend' : ''}`;
+    card.dataset.day = String(index);
     const heading = document.createElement('div');
     heading.className = 'day-heading';
     const title = document.createElement('h3');
@@ -200,6 +204,7 @@ function buildWeek() {
         else delete state.menu[key];
         select.classList.toggle('chosen', Boolean(select.value));
         moveControls.get(key).button.hidden = !select.value;
+        moveControls.get(key).button.textContent = recipeById.get(select.value)?.name || '';
         document.querySelector('#menu-feedback').hidden = true;
         saveState();
         renderShopping();
@@ -214,11 +219,12 @@ function buildWeek() {
 }
 
 function closeMovePanels() {
+  stopDishDrag();
   activeMoveKey = null;
   for (const {button, title, card} of moveTargets.values()) {
     button.hidden = true;
     title.hidden = false;
-    card.classList.remove('move-source', 'move-destination');
+    card.classList.remove('move-source', 'move-destination', 'drag-over');
   }
   for (const {button, panel} of moveControls.values()) {
     panel.hidden = true;
@@ -226,8 +232,9 @@ function closeMovePanels() {
   }
 }
 
-// Создаёт новое меню, не меняя исходное. Целевое блюдо возвращается на место исходного.
-function createMovedMenu(menu, sourceKey, targetDay) {
+// Создаёт новое меню, не меняя исходное: обмен или явно выбранная замена.
+function createMovedMenu(menu, sourceKey, targetDay, mode = 'swap') {
+  if (mode !== 'swap' && mode !== 'replace') return null;
   const source = /^([0-6])-(first|main|salad|dessert)$/.exec(sourceKey);
   if (!source || !Number.isInteger(targetDay) || targetDay < 0 || targetDay > 6 || Number(source[1]) === targetDay) return null;
   const sourceId = menu[sourceKey];
@@ -237,7 +244,7 @@ function createMovedMenu(menu, sourceKey, targetDay) {
   const targetId = menu[targetKey];
   if (targetId && recipeById.get(targetId)?.category !== source[2]) return null;
   const next = {...menu, [targetKey]:sourceId};
-  if (targetId) next[sourceKey] = targetId;
+  if (targetId && mode === 'swap') next[sourceKey] = targetId;
   else delete next[sourceKey];
   return next;
 }
@@ -246,7 +253,8 @@ function addMoveControls(field, key, sourceDay, category, labelText) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'move-button';
-  button.textContent = 'Перетащить';
+  button.textContent = recipeById.get(state.menu[key])?.name || '';
+  button.title = 'Зажми блюдо и перетащи на другой день. Или нажми и выбери день кнопкой.';
   button.hidden = !state.menu[key];
   button.setAttribute('aria-label', `Перетащить блюдо: ${DAYS[sourceDay]}, ${labelText.toLowerCase()}`);
   button.setAttribute('aria-expanded', 'false');
@@ -261,17 +269,21 @@ function addMoveControls(field, key, sourceDay, category, labelText) {
   const confirm = document.createElement('button');
   confirm.type = 'button';
   confirm.className = 'button-primary';
-  confirm.textContent = 'Поменять местами';
+  confirm.textContent = 'Обменять местами';
   confirm.hidden = true;
+  const replace = document.createElement('button');
+  replace.type = 'button';
+  replace.textContent = 'Заменить';
+  replace.hidden = true;
   const cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.textContent = 'Отмена';
   const actions = document.createElement('div');
   actions.className = 'move-actions';
-  actions.append(confirm, cancel);
+  actions.append(replace, confirm, cancel);
   panel.append(preview, actions);
   field.append(button, panel);
-  moveControls.set(key, {button, panel, chooseDay});
+  moveControls.set(key, {button, panel, chooseDay, startMove});
   let expected = null;
 
   function chooseDay(day) {
@@ -284,47 +296,62 @@ function addMoveControls(field, key, sourceDay, category, labelText) {
       finishMove();
       return;
     }
-    preview.textContent = `${DAYS[sourceDay]}: «${recipeById.get(expected.sourceId).name}». ${DAYS[day]}: «${recipeById.get(expected.targetId).name}». Поменять эти блюда местами?`;
+    preview.textContent = `${DAYS[sourceDay]}: «${recipeById.get(expected.sourceId).name}». ${DAYS[day]}: «${recipeById.get(expected.targetId).name}». Выбери: заменить блюдо в целевом дне или обменять блюда местами. При замене исходное место очистится, прежнее блюдо целевого дня уйдёт из меню, закупка пересчитается.`;
+    panel.hidden = false;
     confirm.hidden = false;
+    replace.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
     confirm.focus();
   }
 
-  function finishMove() {
+  function finishMove(mode = 'swap') {
     if (activeMoveKey !== key || !expected) return;
     if (state.menu[key] !== expected.sourceId || state.menu[expected.targetKey] !== expected.targetId) {
       chooseDay(expected.day);
       return;
     }
-    const next = createMovedMenu(state.menu, key, expected.day);
+    const next = createMovedMenu(state.menu, key, expected.day, mode);
     if (!next) return;
     state.menu = next;
     const saved = saveState();
-    const text = expected.targetId ? `Блюда поменялись местами: ${DAYS[sourceDay]} ↔ ${DAYS[expected.day]}.` : `Блюдо перенесено: ${DAYS[sourceDay]} → ${DAYS[expected.day]}.`;
+    const replaced = Boolean(expected.targetId) && mode === 'replace';
+    const text = replaced ? `Блюдо заменено: ${DAYS[sourceDay]} → ${DAYS[expected.day]}. Исходное место очищено.` : expected.targetId ? `Блюда поменялись местами: ${DAYS[sourceDay]} ↔ ${DAYS[expected.day]}.` : `Блюдо перенесено: ${DAYS[sourceDay]} → ${DAYS[expected.day]}.`;
     const targetKey = expected.targetKey;
     buildWeek();
     renderShopping();
     const feedback = document.querySelector('#menu-feedback');
-    feedback.textContent = `${text} Закупка на неделю не изменилась.${saved ? '' : ' Изменение действует только в текущем окне: сохранить его в браузере не удалось.'}`;
+    feedback.textContent = `${text} ${replaced ? 'Закупка на неделю пересчитана.' : 'Закупка на неделю не изменилась.'}${saved ? '' : ' Изменение действует только в текущем окне: сохранить его в браузере не удалось.'}`;
     feedback.hidden = false;
     document.getElementById(targetKey)?.focus();
   }
 
-  button.addEventListener('click', () => {
-    const wasOpen = activeMoveKey === key;
+  function startMove(dragging = false) {
     closeMovePanels();
-    if (wasOpen) return;
     activeMoveKey = key;
     expected = null;
     confirm.hidden = true;
-    preview.textContent = 'Нажми на нужный день. Если место занято, появится подтверждение обмена.';
-    panel.hidden = false;
-    button.setAttribute('aria-expanded', 'true');
+    replace.hidden = true;
+    preview.textContent = 'Нажми на нужный день. Если место занято, выбери замену или обмен.';
+    panel.hidden = dragging;
+    button.setAttribute('aria-expanded', String(!dragging));
     for (const [day, target] of moveTargets) {
-      target.button.hidden = day === sourceDay;
-      target.title.hidden = day !== sourceDay;
+      target.button.hidden = dragging || day === sourceDay;
+      target.title.hidden = !dragging && day !== sourceDay;
       target.card.classList.add(day === sourceDay ? 'move-source' : 'move-destination');
     }
+  }
+  button.addEventListener('click', () => {
+    if (Date.now() < ignoreMoveClickUntil) return;
+    if (activeMoveKey === key) closeMovePanels();
+    else startMove();
   });
+  button.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    closeMovePanels();
+    dishDrag = {key, pointerId:event.pointerId, button, x:event.clientX, y:event.clientY,
+      startX:event.clientX, startY:event.clientY, started:false, day:null, frame:null};
+  });
+  button.addEventListener('dragstart', event => event.preventDefault());
   cancel.addEventListener('click', () => {
     closeMovePanels();
     button.focus();
@@ -335,7 +362,73 @@ function addMoveControls(field, key, sourceDay, category, labelText) {
       button.focus();
     }
   });
-  confirm.addEventListener('click', finishMove);
+  confirm.addEventListener('click', () => finishMove('swap'));
+  replace.addEventListener('click', () => finishMove('replace'));
+}
+
+function stopDishDrag() {
+  if (!dishDrag) return;
+  const drag = dishDrag;
+  dishDrag = null;
+  if (drag.frame !== null) cancelAnimationFrame(drag.frame);
+  if (drag.button.hasPointerCapture(drag.pointerId)) drag.button.releasePointerCapture(drag.pointerId);
+  drag.button.classList.remove('dragging');
+  for (const {card} of moveTargets.values()) card.classList.remove('drag-over');
+}
+
+function updateDragTarget() {
+  const drag = dishDrag;
+  if (!drag?.started) return;
+  const card = document.elementFromPoint(drag.x, drag.y)?.closest('.day');
+  const day = card ? Number(card.dataset.day) : null;
+  drag.day = day !== null && day !== Number(drag.key.split('-')[0]) ? day : null;
+  for (const [index, target] of moveTargets) target.card.classList.toggle('drag-over', index === drag.day);
+}
+
+function scrollWhileDragging() {
+  const drag = dishDrag;
+  if (!drag?.started) return;
+  const edge = 70;
+  const step = drag.y < edge ? -12 : drag.y > window.innerHeight - edge ? 12 : 0;
+  if (step) window.scrollBy(0, step);
+  updateDragTarget();
+  drag.frame = requestAnimationFrame(scrollWhileDragging);
+}
+
+function moveDishPointer(event) {
+  let drag = dishDrag;
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  drag.x = event.clientX;
+  drag.y = event.clientY;
+  if (!drag.started) {
+    if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < 6) return;
+    // startMove закрывает прежний режим, поэтому восстанавливаем текущий жест.
+    moveControls.get(drag.key).startMove(true);
+    dishDrag = drag;
+    drag.started = true;
+    drag.button.setPointerCapture(drag.pointerId);
+    drag.button.classList.add('dragging');
+    drag.frame = requestAnimationFrame(scrollWhileDragging);
+  }
+  event.preventDefault();
+  updateDragTarget();
+}
+
+function finishDishPointer(event) {
+  const drag = dishDrag;
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  if (!drag.started) {
+    stopDishDrag();
+    return;
+  }
+  drag.x = event.clientX;
+  drag.y = event.clientY;
+  updateDragTarget();
+  const day = drag.day;
+  ignoreMoveClickUntil = Date.now() + 400;
+  stopDishDrag();
+  if (day === null || event.type === 'pointercancel') closeMovePanels();
+  else moveControls.get(drag.key)?.chooseDay(day);
 }
 
 function calculateShopping(menu, people) {
@@ -626,6 +719,18 @@ function submitCustomRecipe(event) {
   feedback.hidden = false;
   document.querySelector('#recipe-name').focus();
 }
+
+document.addEventListener('pointermove', moveDishPointer, {passive:false});
+document.addEventListener('pointerup', finishDishPointer);
+document.addEventListener('pointercancel', finishDishPointer);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && (dishDrag || activeMoveKey)) {
+    const button = moveControls.get(dishDrag?.key || activeMoveKey)?.button;
+    closeMovePanels();
+    button?.focus();
+  }
+});
+window.addEventListener('blur', closeMovePanels);
 
 peopleInput.max = '100';
 peopleInput.addEventListener('input', () => {
