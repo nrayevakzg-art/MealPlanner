@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Меню дома — план на неделю</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="#">меню<span>дома</span><span class="brand-dot" aria-hidden="true">●</span></a><span class="top-note">Меньше забот. Больше времени вместе.</span></header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow">ТВОЯ НЕДЕЛЯ, ТВОЁ МЕНЮ</p>
+      <h1 id="title">Что будем <em>готовить?</em></h1>
+      <p class="lead">Собери меню для всей семьи.<br>А мы посчитаем, сколько продуктов купить.</p>
+    </section>
+    <div id="storage-message" class="notice" role="status" hidden></div>
+    <section class="family" aria-labelledby="family-title">
+      <div><h2 id="family-title">Сколько вас за столом?</h2><p id="family-help">По 1 порции каждого выбранного блюда на человека.</p></div>
+      <div class="family-input"><label for="people">Количество людей</label><input id="people" type="number" min="1" step="1" value="1" inputmode="numeric" aria-describedby="family-help people-error"><p id="people-error" class="error" role="alert" hidden>Введи целое число от 1 до 100.</p></div>
+    </section>
+    <section aria-labelledby="week-title" class="week-section">
+      <div class="section-heading"><div><p class="eyebrow">01 / ПЛАНИРУЕМ</p><h2 id="week-title">Меню на неделю</h2></div><span id="meal-count" class="counter">Выбрано блюд: 0 из 28</span></div>
+      <p class="section-description">Выбирай только то, что собираешься готовить. Остальные поля можно оставить пустыми.</p>
+      <div id="week" class="week-grid"></div>
+    </section>
+    <section class="shopping" aria-labelledby="shopping-title">
+      <div class="section-heading"><div><p class="eyebrow">02 / ПОКУПАЕМ</p><h2 id="shopping-title">Итого нужно купить</h2></div><span class="badge">НА ВСЮ НЕДЕЛЮ</span></div>
+      <p class="section-description">Одинаковые ингредиенты уже сложены. Все количества — в граммах.</p>
+      <p id="shopping-status" class="sr-only" role="status" aria-live="polite"></p>
+      <div id="shopping-list"></div>
+      <details class="recipe-details"><summary>Как рассчитан вес продуктов</summary><p>В основе — 12 примерных домашних рецептов. На каждого человека заложена 1 порция каждого выбранного блюда. Это вес сырых продуктов для закупки; овощи указаны до очистки. Потери при приготовлении и размер порций могут отличаться у тебя дома. Вес не округляется до упаковок, запасы дома не вычитаются. Яйца и жидкости тоже указаны в граммах. Питьевая вода в закупку не включена.</p><div id="recipe-reference"></div></details>
+    </section>
+    <footer><span class="brand footer-brand">меню<span>дома</span></span><p>Планы сохраняются в этом браузере.<br>Твоё меню остаётся у тебя.</p></footer>
+  </main>
+</body>
+</html>
