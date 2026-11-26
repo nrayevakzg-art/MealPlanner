@@ -38,7 +38,7 @@ const peopleInput = document.querySelector('#people');
 const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
-let state = {people:1, menu:{}, customProducts:{}, customRecipes:[]};
+let state = {people:1, menu:{}, customProducts:{}, customRecipes:[], haveProducts:{}};
 let peopleValid = true;
 let ingredientSequence = 0;
 const moveControls = new Map();
@@ -134,7 +134,20 @@ function loadState() {
       }
       menu[key] = id;
     }
-    state = {people:validPeople(saved.people) ? saved.people : 1, menu, customProducts, customRecipes};
+    const people = validPeople(saved.people) ? saved.people : 1;
+    const totals = calculateShopping(menu, people);
+    const haveProducts = {};
+    if (saved.haveProducts !== undefined && !isRecord(saved.haveProducts)) damaged = true;
+    if (isRecord(saved.haveProducts)) {
+      for (const [id, grams] of Object.entries(saved.haveProducts)) {
+        if (!Object.hasOwn(PRODUCTS, id) || !Number.isSafeInteger(grams) || grams <= 0) {
+          damaged = true;
+          continue;
+        }
+        if (totals[id] === grams) haveProducts[id] = grams;
+      }
+    }
+    state = {people, menu, customProducts, customRecipes, haveProducts};
     if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.');
   } catch {
     notifyStorage('Не удалось восстановить меню. Можно составить новое; оно сохранится, если хранилище браузера доступно.');
@@ -142,6 +155,7 @@ function loadState() {
 }
 
 function saveState() {
+  reconcileHaveProducts();
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     storageMessage.hidden = true;
@@ -443,6 +457,29 @@ function calculateShopping(menu, people) {
   return totals;
 }
 
+// Отметка относится к полному весу продукта, а не только к его названию.
+function reconcileHaveProducts(totals = calculateShopping(state.menu, state.people)) {
+  if (!peopleValid) return false;
+  if (!isRecord(state.haveProducts)) state.haveProducts = {};
+  let changed = false;
+  for (const [id, grams] of Object.entries(state.haveProducts)) {
+    if (!Object.hasOwn(totals, id) || totals[id] !== grams) {
+      delete state.haveProducts[id];
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+function updateShoppingCount(totals) {
+  const total = Object.keys(totals).length;
+  const have = Object.entries(totals).filter(([id, grams]) => state.haveProducts[id] === grams).length;
+  const counter = document.querySelector('#shopping-count');
+  counter.hidden = total === 0 || !peopleValid;
+  counter.textContent = total && have === total ? 'Всё есть — можно готовить' : `Осталось купить: ${total - have} из ${total} продуктов`;
+  document.querySelector('#shopping-status').textContent = `${counter.textContent}. Количество людей: ${state.people}.`;
+}
+
 function showEmpty(message) {
   const box = document.createElement('div');
   box.className = 'empty-state';
@@ -461,15 +498,17 @@ function renderShopping() {
   const count = Object.keys(state.menu).length;
   document.querySelector('#meal-count').textContent = `Выбрано блюд: ${count} из 28`;
   shoppingList.replaceChildren();
+  document.querySelector('#shopping-count').hidden = true;
   if (!peopleValid) {
     showEmpty('Введи корректное количество людей, чтобы рассчитать закупку.');
     return;
   }
+  const totals = calculateShopping(state.menu, state.people);
+  if (reconcileHaveProducts(totals)) saveState();
   if (!count) {
     showEmpty('Выбери блюда — здесь появится список покупок');
     return;
   }
-  const totals = calculateShopping(state.menu, state.people);
   const grid = document.createElement('div');
   grid.className = 'shopping-grid';
   GROUP_ORDER.forEach(groupIndex => {
@@ -484,19 +523,47 @@ function renderShopping() {
     entries.forEach(([id, grams]) => {
       const item = document.createElement('li');
       item.dataset.product = id;
+      const label = document.createElement('label');
+      label.className = 'product-check';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = state.haveProducts[id] === grams;
+      checkbox.setAttribute('aria-label', `Уже есть: ${PRODUCTS[id][0]}`);
+      const copy = document.createElement('span');
+      copy.className = 'product-copy';
       const name = document.createElement('span');
+      name.className = 'product-name';
       name.textContent = PRODUCTS[id][0];
+      const status = document.createElement('span');
+      status.className = 'product-have-status';
+      status.textContent = 'Уже есть';
+      status.hidden = !checkbox.checked;
+      copy.append(name, status);
+      label.append(checkbox, copy);
+      item.classList.toggle('product-have', checkbox.checked);
+      checkbox.addEventListener('change', () => {
+        if (!peopleValid || calculateShopping(state.menu, state.people)[id] !== grams) {
+          renderShopping();
+          return;
+        }
+        if (checkbox.checked) state.haveProducts[id] = grams;
+        else delete state.haveProducts[id];
+        item.classList.toggle('product-have', checkbox.checked);
+        status.hidden = !checkbox.checked;
+        saveState();
+        updateShoppingCount(calculateShopping(state.menu, state.people));
+      });
       const weight = document.createElement('span');
       weight.className = 'product-weight';
       weight.textContent = `${grams.toLocaleString('ru-RU')} г`;
-      item.append(name, weight);
+      item.append(label, weight);
       list.append(item);
     });
     section.append(title, list);
     grid.append(section);
   });
   shoppingList.append(grid);
-  document.querySelector('#shopping-status').textContent = `Список обновлён. Продуктов: ${Object.keys(totals).length}. Количество людей: ${state.people}.`;
+  updateShoppingCount(totals);
 }
 
 function buildRecipeReference() {

@@ -62,3 +62,13 @@ button:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; }
   .remove-ingredient { margin-top: 0; }
   .recipe-actions { flex-direction: column; }
 }
+
+/* Отметки продуктов, которые уже есть дома */
+.shopping-count { margin: 0 0 18px; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.product-group li { align-items: center; }
+.product-check { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; flex: 1; cursor: pointer; }
+.product-check input { flex: 0 0 20px; width: 20px; height: 20px; min-height: 20px; margin: 0; accent-color: var(--green); cursor: pointer; }
+.product-copy { min-width: 0; overflow-wrap: anywhere; }
+.product-name { display: block; }
+.product-have-status { display: block; color: var(--green); font-size: 12px; }
+.product-have .product-name { text-decoration: line-through; color: var(--muted); }
