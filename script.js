@@ -90,8 +90,37 @@ const RECIPES = [
   {id:'new-sweet-rice-pudding', category:'dessert', name:'Рисовый пудинг с изюмом', ingredients:{rice:60,milk:120,egg:30,raisins:15,sugar:10,butter:5}},
   {id:'new-sweet-rice-apples', category:'dessert', name:'Сладкий рис с яблоком', ingredients:{rice:60,milk:100,apple:100,sugar:10,butter:5}},
   {id:'new-blini-curd', category:'dessert', name:'Блинчики с творогом', ingredients:{milk:100,flour:40,egg:30,oil:5,curd:100,sugar:10}},
-  {id:'new-blini-apple', category:'dessert', name:'Блинчики с яблоком', ingredients:{milk:100,flour:40,egg:30,oil:5,apple:100,sugar:10}}
+  {id:'new-blini-apple', category:'dessert', name:'Блинчики с яблоком', ingredients:{milk:100,flour:40,egg:30,oil:5,apple:100,sugar:10}},
+  {id:'new-breakfast-rice-porridge', category:'main', name:'Рисовая каша на молоке', ingredients:{rice:60,milk:200,butter:5,sugar:8,salt:1}},
+  {id:'new-breakfast-buckwheat-milk', category:'main', name:'Гречневая каша на молоке', ingredients:{buckwheat:60,milk:150,butter:5,salt:1}},
+  {id:'new-breakfast-buckwheat-butter', category:'main', name:'Гречневая каша со сливочным маслом', ingredients:{buckwheat:70,butter:10,salt:1}},
+  {id:'new-breakfast-fried-eggs', category:'main', name:'Яичница-глазунья', ingredients:{egg:120,oil:5,salt:1}},
+  {id:'new-breakfast-boiled-eggs', category:'main', name:'Варёные яйца с огурцом', ingredients:{egg:120,cucumber:100,salt:1}},
+  {id:'new-breakfast-omelette-greens', category:'main', name:'Омлет с зеленью', ingredients:{egg:120,milk:80,greens:10,butter:5,salt:1}},
+  {id:'new-breakfast-curd-sourcream', category:'dessert', name:'Творог со сметаной', ingredients:{curd:150,sourCream:30,sugar:5}},
+  {id:'new-breakfast-rice-apple', category:'dessert', name:'Рисовая каша с яблоком', ingredients:{rice:60,milk:150,apple:80,butter:5,sugar:5}},
+  {id:'new-snack-apple', category:'dessert', name:'Свежее яблоко', ingredients:{apple:180}},
+  {id:'new-snack-apple-raisins', category:'dessert', name:'Яблоко с изюмом', ingredients:{apple:150,raisins:20}},
+  {id:'new-snack-curd-honey', category:'dessert', name:'Творог с мёдом', ingredients:{curd:120,honey:10}},
+  {id:'new-snack-curd-apple', category:'dessert', name:'Творог с яблоком', ingredients:{curd:120,apple:100}},
+  {id:'new-snack-carrot-cucumber', category:'salad', name:'Морковь и огурец с соусом из сметаны', ingredients:{carrot:80,cucumber:100,sourCream:25}},
+  {id:'new-snack-boiled-egg', category:'main', name:'Варёное яйцо', ingredients:{egg:60,salt:1}}
 ];
+const BREAKFAST_RECIPES = new Set([
+  'new-breakfast-rice-porridge','new-breakfast-buckwheat-milk','new-breakfast-buckwheat-butter',
+  'new-breakfast-fried-eggs','new-breakfast-boiled-eggs','new-breakfast-omelette-greens',
+  'new-breakfast-curd-sourcream','new-breakfast-rice-apple','new-omelette','new-tomato-eggs',
+  'pancakes','curd-bake','new-syrniki','new-syrniki-raisins','new-apple-pancakes','new-curd-fritters',
+  'new-blini-curd','new-blini-apple','new-curd-apple-bake','new-curd-raisins-bake',
+  'new-curd-apple-cup','new-curd-raisins-cup','new-milk-noodle-soup','new-sweet-rice-pudding','new-sweet-rice-apples'
+]);
+const SNACK_RECIPES = new Set([
+  'new-snack-apple','new-snack-apple-raisins','new-snack-curd-honey','new-snack-curd-apple',
+  'new-snack-carrot-cucumber','new-snack-boiled-egg','baked-apple','new-apple-curd-baked',
+  'new-apple-sourcream-baked','new-curd-apple-cup','new-curd-raisins-cup',
+  'new-breakfast-curd-sourcream','new-syrniki','new-syrniki-raisins','new-curd-apple-bake',
+  'new-curd-raisins-bake','new-carrot-apple-salad','new-curd-veg-salad'
+]);
 const recipeById = new Map(RECIPES.map(recipe => [recipe.id, recipe]));
 // Даже при 28 одинаковых блюдах на 100 человек сумма остаётся точным целым.
 const LEGACY_MAX_PORTION_GRAMS = Math.floor(Number.MAX_SAFE_INTEGER / (28 * 100));
@@ -450,7 +479,19 @@ function buildWeek() {
       select.id = key;
       select.setAttribute('aria-label', `${day}, ${mealLabel}: ${labelText.toLowerCase()}`);
       select.add(new Option('Не выбрано', ''));
-      RECIPES.filter(recipe => !category || recipe.category === category).forEach(recipe => select.add(new Option(recipe.name, recipe.id)));
+      const isBreakfast = /^[0-6]-breakfast(?:-extra-[1-9]\d*)?$/.test(key);
+      const isSnack = /^[0-6]-snack-[1-9]\d*$/.test(key);
+      if (isBreakfast || isSnack) {
+        const preferredGroup = document.createElement('optgroup');
+        preferredGroup.label = isBreakfast ? 'Блюда для завтрака' : 'Идеи для перекуса';
+        const otherGroup = document.createElement('optgroup');
+        otherGroup.label = 'Другие блюда и свои рецепты';
+        RECIPES.forEach(recipe => {
+          const option = new Option(recipe.name, recipe.id);
+          ((isBreakfast ? BREAKFAST_RECIPES : SNACK_RECIPES).has(recipe.id) ? preferredGroup : otherGroup).append(option);
+        });
+        select.append(preferredGroup, otherGroup);
+      } else RECIPES.filter(recipe => !category || recipe.category === category).forEach(recipe => select.add(new Option(recipe.name, recipe.id)));
       select.value = state.menu[key] || '';
       select.classList.toggle('chosen', Boolean(select.value));
       select.addEventListener('change', () => {
