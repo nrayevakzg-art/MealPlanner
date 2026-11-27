@@ -8,6 +8,7 @@ const nutritionFields = Object.fromEntries(['kcal', 'protein', 'fat', 'carbs'].m
 const nutritionBasis = document.querySelector('#nutrition-basis');
 const nutritionFraction = document.querySelector('#nutrition-fraction');
 const nutritionGroup = document.querySelector('#nutrition-group');
+const nutritionEntry = document.querySelector('#nutrition-entry');
 
 function nutritionNumber(text) {
   const trimmed = text.trim().replace(',', '.');
@@ -19,6 +20,8 @@ function showNutritionProduct() {
   const own = id && state.customNutrition[id];
   const source = nutritionSource(id, name);
   const values = own;
+  nutritionEntry.hidden = !name;
+  nutritionEntry.open = Boolean(name) && !source && !own;
   document.querySelector('#nutrition-group-field').hidden = !name || Boolean(id);
   nutritionError.hidden = true;
   nutritionFeedback.hidden = true;
@@ -49,6 +52,15 @@ function showNutritionProduct() {
     nutritionInfo.append(p);
   } else if (!own) nutritionInfo.textContent = 'Нет данных. Можно указать КБЖУ с упаковки.';
 }
+function openNutritionForIngredient(name, group) {
+  document.querySelector('#nutrition-editor').open = true;
+  nutritionProduct.value = cleanName(name);
+  showNutritionProduct();
+  if (group && !findProduct(name)) nutritionGroup.value = group;
+  nutritionEntry.open = true;
+  nutritionEntry.scrollIntoView({block:'nearest', behavior:'smooth'});
+  nutritionFields.kcal.focus();
+}
 nutritionProduct.addEventListener('input', showNutritionProduct);
 nutritionBasis.addEventListener('change', () => { document.querySelector('#nutrition-fraction-field').hidden = nutritionBasis.value !== 'edible'; });
 document.querySelector('#nutrition-form').addEventListener('submit', event => {
@@ -72,6 +84,7 @@ document.querySelector('#nutrition-form').addEventListener('submit', event => {
   state.customNutrition[id] = value;
   const saved = saveState();
   refreshProducts(); showNutritionProduct(); renderAllDayNutrition();
+  nutritionEntry.open = true;
   nutritionFeedback.textContent = saved ? 'КБЖУ сохранены в этом браузере.' : 'КБЖУ действуют только до обновления страницы: браузер не сохранил данные.';
   nutritionFeedback.hidden = false;
 });
@@ -80,6 +93,7 @@ document.querySelector('#nutrition-reset').addEventListener('click', () => {
   if (!id || !state.customNutrition[id]) { nutritionFeedback.textContent = 'Своих значений для этого продукта нет.'; nutritionFeedback.hidden = false; return; }
   delete state.customNutrition[id];
   const saved = saveState(); showNutritionProduct(); renderAllDayNutrition();
+  nutritionEntry.open = true;
   nutritionFeedback.textContent = saved ? 'Свои значения убраны.' : 'Изменение действует только до обновления страницы.';
   nutritionFeedback.hidden = false;
 });

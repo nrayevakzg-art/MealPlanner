@@ -1132,6 +1132,13 @@ function addIngredientRow() {
   group.add(new Option('Выбери категорию', ''));
   GROUP_ORDER.forEach(id => group.add(new Option(GROUPS[id], String(id))));
   createRecipeField('Категория закупки', group, fields);
+  const nutritionButton = document.createElement('button');
+  nutritionButton.type = 'button';
+  nutritionButton.className = 'product-mode ingredient-nutrition';
+  nutritionButton.textContent = 'Указать КБЖУ продукта';
+  nutritionButton.hidden = true;
+  nutritionButton.addEventListener('click', () => openNutritionForIngredient(name.value, group.value));
+  nameField.append(nutritionButton);
   const grams = document.createElement('input');
   grams.id = `ingredient-${index}-grams`;
   grams.type = 'number';
@@ -1160,6 +1167,9 @@ function addIngredientRow() {
       setFieldError(group, '');
     } else if (group.dataset.existing === 'true') group.value = '';
     group.dataset.existing = String(Boolean(id));
+    const productName = cleanName(name.value);
+    const own = id && state.customNutrition[id];
+    nutritionButton.hidden = !productName || Boolean(own || nutritionSource(id, productName));
     setFieldError(name, '');
   });
   group.addEventListener('change', () => setFieldError(group, ''));

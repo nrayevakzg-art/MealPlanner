@@ -51,11 +51,12 @@
       <div id="custom-recipe-list" class="custom-recipe-list"></div>
     </section>
     <section class="nutrition-section" aria-labelledby="nutrition-title">
-      <div class="section-heading"><div><p class="eyebrow">СПРАВОЧНИК ПРОДУКТОВ</p><h2 id="nutrition-title">КБЖУ продуктов</h2></div></div>
-      <p class="section-description">Найди продукт и посмотри значения на 100 г. Можно сохранить свои данные с упаковки.</p>
-      <div class="recipe-editor nutrition-editor">
+      <details id="nutrition-editor" class="recipe-editor nutrition-editor">
+        <summary id="nutrition-title">КБЖУ продуктов</summary>
+        <p class="form-hint">Найди продукт или добавь данные с упаковки.</p>
         <div class="recipe-field"><label for="nutrition-product">Название продукта</label><input id="nutrition-product" list="product-options" maxlength="80" autocomplete="off" placeholder="Начни вводить название"></div>
         <div id="nutrition-info" class="nutrition-info" role="status">Выбери продукт из подсказок или введи новый.</div>
+        <details id="nutrition-entry" hidden><summary>Ввести или изменить КБЖУ</summary>
         <form id="nutrition-form" novalidate>
           <div id="nutrition-group-field" class="recipe-field" hidden><label for="nutrition-group">Категория нового продукта</label><select id="nutrition-group"><option value="">Выбери категорию</option><option value="0">Молочка</option><option value="1">Крупы</option><option value="2">Мясо/рыба/птица</option><option value="4">Овощи</option><option value="5">Фрукты</option><option value="6">Специи</option><option value="3">Другое</option></select></div>
           <div class="nutrition-grid">
@@ -72,7 +73,8 @@
           <p id="nutrition-error" class="error" role="alert" hidden></p><p id="nutrition-feedback" class="form-feedback" role="status" hidden></p>
           <div class="recipe-actions"><button class="button-primary" type="submit">Сохранить КБЖУ</button><button id="nutrition-reset" class="button-secondary" type="button">Вернуть данные справочника</button></div>
         </form>
-      </div>
+        </details>
+      </details>
     </section>
     <section aria-labelledby="week-title" class="week-section">
       <div class="section-heading"><div><p class="eyebrow">01 / ПЛАНИРУЕМ</p><h2 id="week-title">Меню на неделю</h2></div><span id="meal-count" class="counter">Выбрано блюд: 0 из 28</span></div>
