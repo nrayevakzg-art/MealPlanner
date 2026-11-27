@@ -193,3 +193,6 @@ footer { border-color: #bfa47d; }
 @media(max-width:520px) { .nutrition-editor { padding: 16px; } .nutrition-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 .day-nutrition { margin-top: 18px; padding: 12px; border-radius: 8px; background: #e8eddc; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .day-nutrition p { margin: 6px 0 0; }
+.calorie-limit { max-width: 300px; margin: 0 0 20px; }
+.calorie-limit .form-hint, .calorie-limit .error { margin: 6px 0 0; }
+.calorie-comparison { font-weight: 700; color: #3e5a35; }

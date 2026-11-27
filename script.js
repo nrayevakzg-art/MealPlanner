@@ -38,8 +38,9 @@ const peopleInput = document.querySelector('#people');
 const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
-let state = {people:1, menu:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}};
+let state = {people:1, menu:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
 let peopleValid = true;
+let calorieLimitValid = true;
 let ingredientSequence = 0;
 const moveControls = new Map();
 const moveTargets = new Map();
@@ -163,7 +164,10 @@ function loadState() {
         customNutrition[id] = {kcal:value.kcal, protein:value.protein, fat:value.fat, carbs:value.carbs, basis:value.basis, fraction:value.fraction};
       }
     }
-    state = {people, menu, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition};
+    const calorieLimit = saved.calorieLimit === undefined || saved.calorieLimit === null ? null : saved.calorieLimit;
+    const limitIsValid = calorieLimit === null || (Number.isInteger(calorieLimit) && calorieLimit >= 1 && calorieLimit <= 100000);
+    if (!limitIsValid) damaged = true;
+    state = {people, menu, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
     if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.');
   } catch {
     notifyStorage('Не удалось восстановить меню. Можно составить новое; оно сохранится, если хранилище браузера доступно.');
@@ -245,6 +249,15 @@ function renderDayNutrition(day) {
   const num = value => (Math.round(value * 10) / 10).toLocaleString('ru-RU', {maximumFractionDigits:1});
   values.textContent = `${missing.length ? 'Известная часть: ' : ''}${Math.round(totals.kcal)} ккал · Б ${num(totals.protein)} г · Ж ${num(totals.fat)} г · У ${num(totals.carbs)} г`;
   block.append(title, values);
+  if (!missing.length && calorieLimitValid && state.calorieLimit !== null) {
+    const current = Math.round(totals.kcal);
+    const difference = state.calorieLimit - current;
+    const comparison = document.createElement('p');
+    comparison.className = 'calorie-comparison';
+    comparison.textContent = `Лимит ${state.calorieLimit.toLocaleString('ru-RU')} ккал. ` +
+      (difference > 0 ? `Осталось ${difference.toLocaleString('ru-RU')} ккал.` : difference < 0 ? `Превышение ${(-difference).toLocaleString('ru-RU')} ккал.` : 'Лимит достигнут.');
+    block.append(comparison);
+  }
   if (missing.length) {
     const warning = document.createElement('p');
     warning.textContent = `Нет данных о составе или съедобной части: ${missing.join(', ')}.`;
@@ -1129,6 +1142,21 @@ peopleInput.addEventListener('input', () => {
 
 loadState();
 peopleInput.value = state.people;
+const calorieLimitInput = document.querySelector('#calorie-limit');
+const calorieLimitError = document.querySelector('#calorie-limit-error');
+calorieLimitInput.value = state.calorieLimit === null ? '' : String(state.calorieLimit);
+calorieLimitInput.addEventListener('input', () => {
+  const raw = calorieLimitInput.value.trim();
+  const number = Number(raw);
+  calorieLimitValid = raw === '' || (/^\d+$/.test(raw) && Number.isInteger(number) && number >= 1 && number <= 100000);
+  calorieLimitError.hidden = calorieLimitValid;
+  calorieLimitInput.setAttribute('aria-invalid', String(!calorieLimitValid));
+  if (calorieLimitValid) {
+    state.calorieLimit = raw === '' ? null : number;
+    saveState();
+  }
+  renderAllDayNutrition();
+});
 buildWeek();
 buildRecipeReference();
 renderShopping();
