@@ -33,12 +33,13 @@ const RECIPES = [
 ];
 const recipeById = new Map(RECIPES.map(recipe => [recipe.id, recipe]));
 // Даже при 28 одинаковых блюдах на 100 человек сумма остаётся точным целым.
-const MAX_PORTION_GRAMS = Math.floor(Number.MAX_SAFE_INTEGER / (28 * 100));
+const LEGACY_MAX_PORTION_GRAMS = Math.floor(Number.MAX_SAFE_INTEGER / (28 * 100));
+const MAX_PORTION_GRAMS = Math.floor(LEGACY_MAX_PORTION_GRAMS / 3);
 const peopleInput = document.querySelector('#people');
 const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
-let state = {people:1, menu:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
+let state = {people:1, menu:{}, portions:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
 let peopleValid = true;
 let calorieLimitValid = true;
 let ingredientSequence = 0;
@@ -122,7 +123,7 @@ function loadState() {
             !CATEGORIES.some(([id]) => id === recipe.category) ||
             RECIPES.some(r => r.category === recipe.category && nameKey(r.name) === nameKey(recipe.name)) ||
             !isRecord(recipe.ingredients) || !Object.keys(recipe.ingredients).length ||
-            !Object.entries(recipe.ingredients).every(([id, grams]) => Object.hasOwn(PRODUCTS, id) && validGrams(grams))) {
+            !Object.entries(recipe.ingredients).every(([id, grams]) => Object.hasOwn(PRODUCTS, id) && Number.isSafeInteger(grams) && grams > 0 && grams <= LEGACY_MAX_PORTION_GRAMS)) {
           damaged = true;
           continue;
         }
@@ -143,8 +144,17 @@ function loadState() {
       }
       menu[key] = id;
     }
+    let portions = {};
+    if (saved.portions !== undefined && !isRecord(saved.portions)) damaged = true;
+    if (isRecord(saved.portions)) {
+      for (const [key, value] of Object.entries(saved.portions)) {
+        if (!menu[key] || !Number.isInteger(value) || value < 10 || value > 300 || value % 10 !== 0) { damaged = true; continue; }
+        if (value !== 100) portions[key] = value;
+      }
+    }
+    if (!shoppingIsSafe(menu, portions)) { portions = {}; damaged = true; }
     const people = validPeople(saved.people) ? saved.people : 1;
-    const totals = calculateShopping(menu, people);
+    const totals = calculateShopping(menu, people, portions);
     const haveProducts = {};
     if (saved.haveProducts !== undefined && !isRecord(saved.haveProducts)) damaged = true;
     if (isRecord(saved.haveProducts)) {
@@ -167,7 +177,7 @@ function loadState() {
     const calorieLimit = saved.calorieLimit === undefined || saved.calorieLimit === null ? null : saved.calorieLimit;
     const limitIsValid = calorieLimit === null || (Number.isInteger(calorieLimit) && calorieLimit >= 1 && calorieLimit <= 100000);
     if (!limitIsValid) damaged = true;
-    state = {people, menu, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
+    state = {people, menu, portions, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
     if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.');
   } catch {
     notifyStorage('Не удалось восстановить меню. Можно составить новое; оно сохранится, если хранилище браузера доступно.');
@@ -220,7 +230,7 @@ function nutritionSource(id, name) {
 function calculateNutrition(recipes) {
   const totals = {kcal:0, protein:0, fat:0, carbs:0};
   const missing = new Set();
-  for (const recipe of recipes) {
+  for (const {recipe, portion} of recipes) {
     for (const [id, grams] of Object.entries(recipe.ingredients)) {
       const product = PRODUCTS[id];
       const nutrition = state.customNutrition[id] || nutritionSource(id, product?.[0]);
@@ -229,16 +239,32 @@ function calculateNutrition(recipes) {
         missing.add(product?.[0] || id);
         continue;
       }
-      for (const key of Object.keys(totals)) totals[key] += grams * nutrition.fraction * nutrition[key] / 100;
+      for (const key of Object.keys(totals)) totals[key] += grams * nutrition.fraction * nutrition[key] / 100 * portion / 100;
     }
   }
   return {totals, missing:[...missing]};
 }
 
+function renderDishNutrition(key) {
+  const block = document.getElementById(`nutrition-dish-${key}`);
+  if (!block) return;
+  const recipe = recipeById.get(state.menu[key]);
+  block.hidden = !recipe;
+  if (!recipe) { block.textContent = ''; return; }
+  const {totals, missing} = calculateNutrition([{recipe, portion:state.portions[key] ?? 100}]);
+  const num = value => (Math.round(value * 10) / 10).toLocaleString('ru-RU', {maximumFractionDigits:1});
+  block.textContent = `${missing.length ? 'Неполный КБЖУ: ' : 'На 1 человека: '}${Math.round(totals.kcal)} ккал · Б ${num(totals.protein)} г · Ж ${num(totals.fat)} г · У ${num(totals.carbs)} г${missing.length ? `. Нет данных: ${missing.join(', ')}.` : ''}`;
+}
+
 function renderDayNutrition(day) {
+  CATEGORIES.forEach(([category]) => renderDishNutrition(`${day}-${category}`));
   const block = document.querySelector(`#nutrition-day-${day}`);
   if (!block) return;
-  const recipes = CATEGORIES.map(([category]) => recipeById.get(state.menu[`${day}-${category}`])).filter(Boolean);
+  const recipes = CATEGORIES.map(([category]) => {
+    const key = `${day}-${category}`;
+    const recipe = recipeById.get(state.menu[key]);
+    return recipe ? {recipe, portion:state.portions[key] ?? 100} : null;
+  }).filter(Boolean);
   block.replaceChildren();
   if (!recipes.length) { block.hidden = true; return; }
   block.hidden = false;
@@ -320,10 +346,25 @@ function buildWeek() {
       select.classList.toggle('chosen', Boolean(select.value));
       select.addEventListener('change', () => {
         closeMovePanels();
+        const oldId = state.menu[key] || '';
+        const candidate = {...state.menu};
+        if (select.value) candidate[key] = select.value;
+        else delete candidate[key];
+        const portions = {...state.portions};
+        delete portions[key];
+        if (!shoppingIsSafe(candidate, portions)) {
+          select.value = oldId;
+          const feedback = document.querySelector('#menu-feedback');
+          feedback.textContent = 'Общий вес продуктов слишком велик. Уменьши порции или выбери другой рецепт.';
+          feedback.hidden = false;
+          return;
+        }
         if (select.value) state.menu[key] = select.value;
         else delete state.menu[key];
+        delete state.portions[key];
         select.classList.toggle('chosen', Boolean(select.value));
         refreshDishButton(moveControls.get(key).button, select.value);
+        refreshPortion();
         document.querySelector('#menu-feedback').hidden = true;
         saveState();
         renderShopping();
@@ -331,6 +372,51 @@ function buildWeek() {
       });
       field.append(label, select);
       addMoveControls(field, key, index, category, labelText);
+      const portionControls = document.createElement('div');
+      portionControls.className = 'portion-controls';
+      const portionText = document.createElement('span');
+      portionText.className = 'portion-label';
+      portionText.setAttribute('aria-live', 'polite');
+      const minus = document.createElement('button');
+      const plus = document.createElement('button');
+      const reset = document.createElement('button');
+      for (const button of [minus, plus, reset]) button.type = 'button';
+      minus.textContent = '−'; plus.textContent = '+'; reset.textContent = '100%';
+      minus.setAttribute('aria-label', `Уменьшить порцию: ${day}, ${labelText}`);
+      plus.setAttribute('aria-label', `Увеличить порцию: ${day}, ${labelText}`);
+      reset.setAttribute('aria-label', `Вернуть обычную порцию: ${day}, ${labelText}`);
+      function refreshPortion() {
+        const value = state.portions[key] ?? 100;
+        portionControls.hidden = !state.menu[key];
+        portionText.textContent = `Порция ${value}%`;
+        minus.disabled = value <= 10;
+        plus.disabled = value >= 300;
+        reset.disabled = value === 100;
+      }
+      function setPortion(value) {
+        if (!state.menu[key] || value < 10 || value > 300) return;
+        const portions = {...state.portions};
+        if (value === 100) delete portions[key]; else portions[key] = value;
+        if (!shoppingIsSafe(state.menu, portions)) {
+          const feedback = document.querySelector('#menu-feedback');
+          feedback.textContent = 'Общий вес продуктов слишком велик. Уменьши порции или выбери другой рецепт.';
+          feedback.hidden = false;
+          return;
+        }
+        state.portions = portions;
+        document.querySelector('#menu-feedback').hidden = true;
+        refreshPortion(); saveState(); renderShopping(); renderDayNutrition(index);
+      }
+      minus.addEventListener('click', () => setPortion((state.portions[key] ?? 100) - 10));
+      plus.addEventListener('click', () => setPortion((state.portions[key] ?? 100) + 10));
+      reset.addEventListener('click', () => setPortion(100));
+      portionControls.append(portionText, minus, plus, reset);
+      field.append(portionControls);
+      const dishNutrition = document.createElement('p');
+      dishNutrition.className = 'dish-nutrition';
+      dishNutrition.id = `nutrition-dish-${key}`;
+      field.append(dishNutrition);
+      refreshPortion();
       fields.append(field);
     });
     const nutrition = document.createElement('div');
@@ -372,6 +458,17 @@ function createMovedMenu(menu, sourceKey, targetDay, mode = 'swap') {
   const next = {...menu, [targetKey]:sourceId};
   if (targetId && mode === 'swap') next[sourceKey] = targetId;
   else delete next[sourceKey];
+  return next;
+}
+
+function createMovedPortions(portions, sourceKey, targetKey, targetOccupied, mode) {
+  const sourcePortion = portions[sourceKey] ?? 100;
+  const targetPortion = portions[targetKey] ?? 100;
+  const next = {...portions};
+  delete next[sourceKey];
+  delete next[targetKey];
+  if (sourcePortion !== 100) next[targetKey] = sourcePortion;
+  if (targetOccupied && mode === 'swap' && targetPortion !== 100) next[sourceKey] = targetPortion;
   return next;
 }
 
@@ -438,7 +535,9 @@ function addMoveControls(field, key, sourceDay, category, labelText) {
     }
     const next = createMovedMenu(state.menu, key, expected.day, mode);
     if (!next) return;
+    const nextPortions = createMovedPortions(state.portions, key, expected.targetKey, Boolean(expected.targetId), mode);
     state.menu = next;
+    state.portions = nextPortions;
     const saved = saveState();
     const replaced = Boolean(expected.targetId) && mode === 'replace';
     const text = replaced ? `Блюдо заменено: ${DAYS[sourceDay]} → ${DAYS[expected.day]}. Исходное место очищено.` : expected.targetId ? `Блюда поменялись местами: ${DAYS[sourceDay]} ↔ ${DAYS[expected.day]}.` : `Блюдо перенесено: ${DAYS[sourceDay]} → ${DAYS[expected.day]}.`;
@@ -557,16 +656,25 @@ function finishDishPointer(event) {
   else moveControls.get(drag.key)?.chooseDay(day);
 }
 
-function calculateShopping(menu, people) {
+function shoppingHundredths(menu, people, portions) {
   const totals = {};
-  for (const id of Object.values(menu)) {
+  for (const [key, id] of Object.entries(menu)) {
     const recipe = recipeById.get(id);
     if (!recipe) continue;
     for (const [product, grams] of Object.entries(recipe.ingredients)) {
-      totals[product] = (totals[product] || 0) + grams * people;
+      totals[product] = (totals[product] || 0n) + BigInt(grams) * BigInt(people) * BigInt(portions[key] ?? 100);
     }
   }
   return totals;
+}
+
+function shoppingIsSafe(menu, portions) {
+  return Object.values(shoppingHundredths(menu, 100, portions)).every(value => (value + 99n) / 100n <= BigInt(Number.MAX_SAFE_INTEGER));
+}
+
+function calculateShopping(menu, people, portions = state.portions) {
+  const totals = shoppingHundredths(menu, people, portions);
+  return Object.fromEntries(Object.entries(totals).map(([id, value]) => [id, Number((value + 99n) / 100n)]));
 }
 
 // Отметка относится к полному весу продукта, а не только к его названию.

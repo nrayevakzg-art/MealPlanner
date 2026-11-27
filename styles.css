@@ -196,3 +196,10 @@ footer { border-color: #bfa47d; }
 .calorie-limit { max-width: 300px; margin: 0 0 20px; }
 .calorie-limit .form-hint, .calorie-limit .error { margin: 6px 0 0; }
 .calorie-comparison { font-weight: 700; color: #3e5a35; }
+.portion-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.portion-controls .portion-label { width: 100%; font-size: 12px; color: var(--muted); }
+.portion-controls button { min-width: 44px; min-height: 44px; padding: 6px 10px; }
+.portion-controls button:disabled { opacity: .5; }
+.dashboard .portion-controls { order: 4; }
+.dish-nutrition { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.dashboard .dish-nutrition { order: 5; }
