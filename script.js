@@ -100,7 +100,7 @@ const peopleInput = document.querySelector('#people');
 const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
-let state = {menuFormat:2, people:1, menu:{}, portions:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
+let state = {menuFormat:3, people:1, menu:{}, portions:{}, snackSlots:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
 let peopleValid = true;
 let calorieLimitValid = true;
 let storageReadOnly = false;
@@ -162,7 +162,7 @@ function loadState() {
     const saved = JSON.parse(raw);
     if (!isRecord(saved)) throw new Error('Invalid state');
     let damaged = !validPeople(saved.people);
-    if (saved.menuFormat !== undefined && saved.menuFormat !== 1 && saved.menuFormat !== 2) {
+    if (saved.menuFormat !== undefined && ![1, 2, 3].includes(saved.menuFormat)) {
       notifyStorage('Этот формат меню пока не поддерживается. Сохранённые данные не изменены.');
       storageReadOnly = true;
       return;
@@ -204,8 +204,9 @@ function loadState() {
     if (!isRecord(saved.menu)) damaged = true;
     for (const [key, id] of Object.entries(isRecord(saved.menu) ? saved.menu : {})) {
       const match = /^([0-6])-(?:(breakfast|lunch|dinner)-)?(first|main|salad|dessert)$/.exec(key);
+      const flexible = /^([0-6])-(?:breakfast(?:-extra-[1-9]\d*)?|snack-[1-9]\d*)$/.exec(key);
       const recipe = recipeById.get(id);
-      if (!match || (saved.menuFormat !== 2 && match[2]) || !recipe || recipe.category !== match[3]) {
+      if ((!match && !(saved.menuFormat === 3 && flexible)) || (match && saved.menuFormat !== 2 && saved.menuFormat !== 3 && match[2]) || !recipe || (match && recipe.category !== match[3])) {
         damaged = true;
         continue;
       }
@@ -228,6 +229,36 @@ function loadState() {
       menu[target] = menu[key];
       delete menu[key];
       if (Object.hasOwn(portions, key)) { portions[target] = portions[key]; delete portions[key]; }
+    }
+    for (let day = 0; day < 7; day++) {
+      for (const [category] of CATEGORIES) {
+        const key = `${day}-breakfast-${category}`;
+        if (!menu[key]) continue;
+        let target = `${day}-breakfast`;
+        if (menu[target]) {
+          let n = 1;
+          while (menu[`${day}-breakfast-extra-${n}`]) n++;
+          target = `${day}-breakfast-extra-${n}`;
+        }
+        menu[target] = menu[key]; delete menu[key];
+        if (Object.hasOwn(portions, key)) { portions[target] = portions[key]; delete portions[key]; }
+      }
+    }
+    const snackSlots = {};
+    if (saved.snackSlots !== undefined && !isRecord(saved.snackSlots)) damaged = true;
+    if (isRecord(saved.snackSlots)) {
+      for (const [day, ids] of Object.entries(saved.snackSlots)) {
+        if (!/^[0-6]$/.test(day) || !Array.isArray(ids) || ids.length > 20 || ids.some(id => !Number.isInteger(id) || id < 1 || id > 10000) || new Set(ids).size !== ids.length) { damaged = true; continue; }
+        snackSlots[day] = ids.slice();
+      }
+    }
+    for (const key of Object.keys(menu)) {
+      const snack = /^([0-6])-snack-([1-9]\d*)$/.exec(key);
+      if (snack && !(snackSlots[snack[1]] || []).includes(Number(snack[2]))) {
+        const ids = snackSlots[snack[1]] ||= [];
+        if (ids.length < 20 && Number(snack[2]) <= 10000) ids.push(Number(snack[2]));
+        else { damaged = true; delete menu[key]; delete portions[key]; }
+      }
     }
     if (!shoppingIsSafe(menu, portions)) { portions = {}; damaged = true; }
     const people = validPeople(saved.people) ? saved.people : 1;
@@ -254,7 +285,7 @@ function loadState() {
     const calorieLimit = saved.calorieLimit === undefined || saved.calorieLimit === null ? null : saved.calorieLimit;
     const limitIsValid = calorieLimit === null || (Number.isInteger(calorieLimit) && calorieLimit >= 1 && calorieLimit <= 100000);
     if (!limitIsValid) damaged = true;
-    state = {menuFormat:2, people, menu, portions, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
+    state = {menuFormat:3, people, menu, portions, snackSlots, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
     if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.');
   } catch {
     notifyStorage('Не удалось восстановить меню. Можно составить новое; оно сохранится, если хранилище браузера доступно.');
@@ -409,19 +440,17 @@ function buildWeek() {
     targetButton.addEventListener('click', () => moveControls.get(activeMoveKey)?.chooseDay(index));
     moveTargets.set(index, {button:targetButton, title, card});
     heading.append(title, targetButton, number);
-    const renderFields = (container, mealId, mealLabel) => CATEGORIES.forEach(([category, labelText]) => {
-      const key = mealId ? `${index}-${mealId}-${category}` : `${index}-${category}`;
-      if (!mealId && !state.menu[key]) return;
+    const renderField = (container, key, mealLabel, category, labelText, legacy = false) => {
       const field = document.createElement('div');
       field.className = 'dish-field';
       const label = document.createElement('label');
       label.htmlFor = key;
-      label.textContent = mealId ? labelText : `Дополнительное блюдо: ${labelText.toLowerCase()}`;
+      label.textContent = labelText;
       const select = document.createElement('select');
       select.id = key;
       select.setAttribute('aria-label', `${day}, ${mealLabel}: ${labelText.toLowerCase()}`);
       select.add(new Option('Не выбрано', ''));
-      RECIPES.filter(recipe => recipe.category === category).forEach(recipe => select.add(new Option(recipe.name, recipe.id)));
+      RECIPES.filter(recipe => !category || recipe.category === category).forEach(recipe => select.add(new Option(recipe.name, recipe.id)));
       select.value = state.menu[key] || '';
       select.classList.toggle('chosen', Boolean(select.value));
       select.addEventListener('change', () => {
@@ -450,11 +479,11 @@ function buildWeek() {
         renderShopping();
         renderDishNutrition(key);
         renderDayNutrition(index);
-        if (!mealId && !select.value) field.remove();
+        if (legacy && !select.value) field.remove();
       });
       field.append(label, select);
       let dishPreview;
-      if (!mealId) {
+      if (legacy && category) {
         addMoveControls(field, key, index, category, labelText);
         dishPreview = moveControls.get(key).button;
       } else {
@@ -509,6 +538,11 @@ function buildWeek() {
       field.append(dishNutrition);
       refreshPortion();
       container.append(field);
+    };
+    const renderFields = (container, mealId, mealLabel) => CATEGORIES.forEach(([category, labelText]) => {
+      const key = mealId ? `${index}-${mealId}-${category}` : `${index}-${category}`;
+      if (!mealId && !state.menu[key]) return;
+      renderField(container, key, mealLabel, category, mealId ? labelText : `Дополнительное блюдо: ${labelText.toLowerCase()}`, !mealId);
     });
     const mealSections = document.createElement('div');
     mealSections.className = 'meal-sections';
@@ -519,16 +553,58 @@ function buildWeek() {
       summary.textContent = mealLabel;
       const mealFields = document.createElement('div');
       mealFields.className = 'day-fields meal-fields';
-      renderFields(mealFields, mealId, mealLabel);
+      if (mealId === 'breakfast') {
+        renderField(mealFields, `${index}-breakfast`, mealLabel, null, 'Блюдо');
+        Object.keys(state.menu).filter(key => new RegExp(`^${index}-breakfast-extra-[1-9]\\d*$`).test(key)).forEach(key => {
+          renderField(mealFields, key, mealLabel, null, 'Ранее выбранное блюдо', true);
+        });
+      } else renderFields(mealFields, mealId, mealLabel);
       if (mealId === 'lunch') renderFields(mealFields, '', 'обед, дополнительное блюдо');
       section.append(summary, mealFields);
       mealSections.append(section);
     });
+    const snackSection = document.createElement('div');
+    snackSection.className = 'snack-section';
+    const snackList = document.createElement('div');
+    snackList.className = 'snack-list';
+    const addSnack = document.createElement('button');
+    addSnack.type = 'button';
+    addSnack.className = 'button-secondary';
+    addSnack.textContent = '+ Добавить перекус';
+    addSnack.setAttribute('aria-label', `${day}: добавить перекус`);
+    function updateSnackButton() { addSnack.disabled = (state.snackSlots[index] || []).length >= 20; }
+    function addSnackRow(id) {
+      const key = `${index}-snack-${id}`;
+      const row = document.createElement('div');
+      row.className = 'snack-row';
+      renderField(row, key, 'перекус', null, 'Перекус');
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.className = 'button-secondary';
+      remove.textContent = 'Убрать перекус';
+      remove.setAttribute('aria-label', `${day}: убрать перекус ${id}`);
+      remove.addEventListener('click', () => {
+        state.snackSlots[index] = (state.snackSlots[index] || []).filter(n => n !== id);
+        if (!state.snackSlots[index].length) delete state.snackSlots[index];
+        delete state.menu[key]; delete state.portions[key];
+        row.remove(); updateSnackButton(); saveState(); renderShopping(); renderDayNutrition(index); addSnack.focus();
+      });
+      row.append(remove); snackList.append(row);
+    }
+    (state.snackSlots[index] || []).forEach(addSnackRow);
+    addSnack.addEventListener('click', () => {
+      const slots = state.snackSlots[index] ||= [];
+      if (slots.length >= 20) return;
+      let id = 1; while (slots.includes(id)) id++;
+      slots.push(id); addSnackRow(id); updateSnackButton(); saveState(); renderShopping();
+      document.getElementById(`${index}-snack-${id}`)?.focus();
+    });
+    updateSnackButton();
+    snackSection.append(snackList, addSnack);
     const nutrition = document.createElement('div');
     nutrition.className = 'day-nutrition';
     nutrition.id = `nutrition-day-${index}`;
     nutrition.setAttribute('aria-live', 'polite');
-    card.append(heading, mealSections, nutrition);
+    card.append(heading, mealSections, snackSection, nutrition);
     week.append(card);
     renderDayNutrition(index);
   });
@@ -823,8 +899,9 @@ function showEmpty(message) {
 function renderShopping() {
   exportFeedback();
   const count = Object.keys(state.menu).length;
-  const legacyCount = Object.keys(state.menu).filter(key => /^\d-(first|main|salad|dessert)$/.test(key)).length;
-  document.querySelector('#meal-count').textContent = `Выбрано блюд: ${count} из ${84 + legacyCount}`;
+  const legacyCount = Object.keys(state.menu).filter(key => /^\d-(?:first|main|salad|dessert|breakfast-extra-[1-9]\d*)$/.test(key)).length;
+  const snackCount = Object.values(state.snackSlots).reduce((sum, ids) => sum + ids.length, 0);
+  document.querySelector('#meal-count').textContent = `Выбрано блюд: ${count} из ${63 + legacyCount + snackCount}`;
   shoppingList.replaceChildren();
   document.querySelector('#shopping-count').hidden = true;
   if (!peopleValid) {

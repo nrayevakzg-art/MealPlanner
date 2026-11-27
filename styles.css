@@ -222,3 +222,7 @@ footer { border-color: #bfa47d; }
 .dashboard .meal-dish-preview:not([hidden]) { display: block; order: 1; }
 .dashboard .meal-dish-preview .dish-image { display: block; }
 .dashboard .meal-dish-preview .dish-name { padding: 8px; }
+.snack-section { margin-top: 12px; }
+.snack-section > button { width: 100%; }
+.snack-row { margin-bottom: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fffaf0; }
+.snack-row > button { margin-top: 10px; }
