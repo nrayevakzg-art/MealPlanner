@@ -72,3 +72,14 @@ button:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; }
 .product-name { display: block; }
 .product-have-status { display: block; color: var(--green); font-size: 12px; }
 .product-have .product-name { text-decoration: line-through; color: var(--muted); }
+
+/* PDF и передача списка покупок */
+.shopping-export { margin-top: 24px; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--tint); }
+.export-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.shopping-export .form-hint { margin-bottom: 0; }
+.export-feedback { margin: 14px 0 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .shopping-export { padding: 18px; }
+  .export-buttons { flex-direction: column; }
+  .export-buttons button { width: 100%; }
+}
