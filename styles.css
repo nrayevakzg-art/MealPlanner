@@ -83,3 +83,31 @@ button:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; }
   .export-buttons { flex-direction: column; }
   .export-buttons button { width: 100%; }
 }
+
+/* Два вида одного меню */
+.view-switch { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; padding: 5px; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #eeeee5; }
+.view-switch button { border-color: transparent; background: transparent; }
+.view-switch button[aria-pressed="true"] { background: var(--green); color: white; }
+.dish-image { display: none; }
+.dashboard.week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.dashboard .day:last-child { grid-column: auto; }
+.dashboard .day-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.dashboard .day-heading { margin-bottom: 8px; }
+.dashboard .dish-field { display: flex; flex-direction: column; min-width: 0; margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.dashboard .dish-field label { order: 0; margin: 0 0 10px; }
+.dashboard .move-button { order: 1; display: block; margin: 0 0 12px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: var(--tint); }
+.dashboard .move-button::before { content: none; }
+.dashboard .dish-image { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; pointer-events: none; }
+.dashboard .dish-name { display: block; padding: 12px; line-height: 1.45; font-weight: 700; }
+.dashboard .dish-field select { order: 2; margin-top: auto; }
+.dashboard .move-panel { order: 3; }
+.dashboard .dish-field:has(.move-button[hidden]) { background: #f7f7ef; border-style: dashed; }
+@media (max-width: 800px) {
+  .dashboard.week-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .dashboard .day-fields { grid-template-columns: 1fr; gap: 12px; }
+  .dashboard .day { padding: 16px; }
+  .dashboard .dish-field { margin-top: 0; }
+  .dashboard .dish-field select { font-size: 14px; }
+}

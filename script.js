@@ -38,7 +38,7 @@ const peopleInput = document.querySelector('#people');
 const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
-let state = {people:1, menu:{}, customProducts:{}, customRecipes:[], haveProducts:{}};
+let state = {people:1, menu:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular'};
 let peopleValid = true;
 let ingredientSequence = 0;
 const moveControls = new Map();
@@ -147,7 +147,7 @@ function loadState() {
         if (totals[id] === grams) haveProducts[id] = grams;
       }
     }
-    state = {people, menu, customProducts, customRecipes, haveProducts};
+    state = {people, menu, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular'};
     if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.');
   } catch {
     notifyStorage('Не удалось восстановить меню. Можно составить новое; оно сохранится, если хранилище браузера доступно.');
@@ -164,6 +164,33 @@ function saveState() {
     notifyStorage('Браузер не даёт сохранить меню. Расчёт работает, но после закрытия или обновления страницы изменения могут пропасть.');
     return false;
   }
+}
+
+function applyMenuView() {
+  document.querySelector('#week').classList.toggle('dashboard', state.menuView === 'dashboard');
+  document.querySelectorAll('[data-menu-view]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.menuView === state.menuView));
+  });
+}
+
+function refreshDishButton(button, recipeId) {
+  const recipe = recipeById.get(recipeId);
+  button.replaceChildren();
+  button.hidden = !recipe;
+  if (!recipe) return;
+  const image = document.createElement('img');
+  image.className = 'dish-image';
+  const categoryImages = {first:'vegetable-soup', main:'chicken-potato', salad:'fresh-salad', dessert:'curd-bake'};
+  const imageId = recipe.id.startsWith('user-') ? categoryImages[recipe.category] : recipe.id;
+  image.src = `images/dishes/${imageId}.svg`;
+  image.alt = '';
+  image.width = 480;
+  image.height = 300;
+  image.draggable = false;
+  const name = document.createElement('span');
+  name.className = 'dish-name';
+  name.textContent = recipe.name;
+  button.append(image, name);
 }
 
 function buildWeek() {
@@ -217,8 +244,7 @@ function buildWeek() {
         if (select.value) state.menu[key] = select.value;
         else delete state.menu[key];
         select.classList.toggle('chosen', Boolean(select.value));
-        moveControls.get(key).button.hidden = !select.value;
-        moveControls.get(key).button.textContent = recipeById.get(select.value)?.name || '';
+        refreshDishButton(moveControls.get(key).button, select.value);
         document.querySelector('#menu-feedback').hidden = true;
         saveState();
         renderShopping();
@@ -230,6 +256,7 @@ function buildWeek() {
     card.append(heading, fields);
     week.append(card);
   });
+  applyMenuView();
 }
 
 function closeMovePanels() {
@@ -267,7 +294,7 @@ function addMoveControls(field, key, sourceDay, category, labelText) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'move-button';
-  button.textContent = recipeById.get(state.menu[key])?.name || '';
+  refreshDishButton(button, state.menu[key]);
   button.title = 'Зажми блюдо и перетащи на другой день. Или нажми и выбери день кнопкой.';
   button.hidden = !state.menu[key];
   button.setAttribute('aria-label', `Перетащить блюдо: ${DAYS[sourceDay]}, ${labelText.toLowerCase()}`);
@@ -1033,3 +1060,13 @@ document.querySelector('#add-ingredient').addEventListener('click', () => addIng
 document.querySelector('#recipe-form').addEventListener('submit', submitCustomRecipe);
 document.querySelector('#download-pdf').addEventListener('click', downloadShoppingPdf);
 document.querySelector('#share-pdf').addEventListener('click', shareShoppingPdf);
+
+// Меняется только способ отображения общего меню.
+document.querySelectorAll('[data-menu-view]').forEach(button => {
+  button.addEventListener('click', () => {
+    closeMovePanels();
+    state.menuView = button.dataset.menuView === 'dashboard' ? 'dashboard' : 'regular';
+    applyMenuView();
+    saveState();
+  });
+});

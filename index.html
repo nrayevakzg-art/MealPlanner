@@ -45,6 +45,10 @@
     <section aria-labelledby="week-title" class="week-section">
       <div class="section-heading"><div><p class="eyebrow">01 / ПЛАНИРУЕМ</p><h2 id="week-title">Меню на неделю</h2></div><span id="meal-count" class="counter">Выбрано блюд: 0 из 28</span></div>
       <p class="section-description">Выбирай только то, что собираешься готовить. Остальные поля можно оставить пустыми.</p>
+      <div class="view-switch" role="group" aria-label="Вид меню">
+        <button type="button" data-menu-view="regular" aria-pressed="true" aria-controls="week">Обычный вид</button>
+        <button type="button" data-menu-view="dashboard" aria-pressed="false" aria-controls="week">Дашборд</button>
+      </div>
       <div id="week" class="week-grid"></div>
       <p id="menu-feedback" class="form-feedback" role="status" hidden></p>
     </section>
