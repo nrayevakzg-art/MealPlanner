@@ -219,6 +219,16 @@ function loadState() {
         if (value !== 100) portions[key] = value;
       }
     }
+    // Прежние блюда остаются на своём дне и занимают свободные места приёмов.
+    for (const key of Object.keys(menu)) {
+      const old = /^([0-6])-(first|main|salad|dessert)$/.exec(key);
+      if (!old) continue;
+      const target = ['lunch', 'dinner', 'breakfast'].map(meal => `${old[1]}-${meal}-${old[2]}`).find(candidate => !menu[candidate]);
+      if (!target) continue; // Все три места заняты: показать дополнительное блюдо внутри обеда.
+      menu[target] = menu[key];
+      delete menu[key];
+      if (Object.hasOwn(portions, key)) { portions[target] = portions[key]; delete portions[key]; }
+    }
     if (!shoppingIsSafe(menu, portions)) { portions = {}; damaged = true; }
     const people = validPeople(saved.people) ? saved.people : 1;
     const totals = calculateShopping(menu, people, portions);
@@ -399,13 +409,6 @@ function buildWeek() {
     targetButton.addEventListener('click', () => moveControls.get(activeMoveKey)?.chooseDay(index));
     moveTargets.set(index, {button:targetButton, title, card});
     heading.append(title, targetButton, number);
-    const fields = document.createElement('div');
-    fields.className = 'day-fields';
-    const previousTitle = document.createElement('p');
-    previousTitle.className = 'previous-menu-label';
-    previousTitle.textContent = 'Ранее выбранные блюда';
-    const updatePreviousTitle = () => { previousTitle.hidden = !CATEGORIES.some(([category]) => state.menu[`${index}-${category}`]); };
-    updatePreviousTitle();
     const renderFields = (container, mealId, mealLabel) => CATEGORIES.forEach(([category, labelText]) => {
       const key = mealId ? `${index}-${mealId}-${category}` : `${index}-${category}`;
       if (!mealId && !state.menu[key]) return;
@@ -413,7 +416,7 @@ function buildWeek() {
       field.className = 'dish-field';
       const label = document.createElement('label');
       label.htmlFor = key;
-      label.textContent = labelText;
+      label.textContent = mealId ? labelText : `Дополнительное блюдо: ${labelText.toLowerCase()}`;
       const select = document.createElement('select');
       select.id = key;
       select.setAttribute('aria-label', `${day}, ${mealLabel}: ${labelText.toLowerCase()}`);
@@ -438,7 +441,6 @@ function buildWeek() {
         }
         if (select.value) state.menu[key] = select.value;
         else delete state.menu[key];
-        updatePreviousTitle();
         delete state.portions[key];
         select.classList.toggle('chosen', Boolean(select.value));
         refreshDishButton(dishPreview, select.value);
@@ -508,7 +510,6 @@ function buildWeek() {
       refreshPortion();
       container.append(field);
     });
-    renderFields(fields, '', 'ранее выбранные блюда');
     const mealSections = document.createElement('div');
     mealSections.className = 'meal-sections';
     MEAL_TIMES.forEach(([mealId, mealLabel]) => {
@@ -519,6 +520,7 @@ function buildWeek() {
       const mealFields = document.createElement('div');
       mealFields.className = 'day-fields meal-fields';
       renderFields(mealFields, mealId, mealLabel);
+      if (mealId === 'lunch') renderFields(mealFields, '', 'обед, дополнительное блюдо');
       section.append(summary, mealFields);
       mealSections.append(section);
     });
@@ -526,7 +528,7 @@ function buildWeek() {
     nutrition.className = 'day-nutrition';
     nutrition.id = `nutrition-day-${index}`;
     nutrition.setAttribute('aria-live', 'polite');
-    card.append(heading, previousTitle, fields, mealSections, nutrition);
+    card.append(heading, mealSections, nutrition);
     week.append(card);
     renderDayNutrition(index);
   });

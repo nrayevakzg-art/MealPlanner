@@ -211,7 +211,6 @@ footer { border-color: #bfa47d; }
 #nutrition-entry > summary::before { content: '+'; margin-right: 8px; font-size: 20px; }
 #nutrition-entry[open] > summary::before { content: '−'; }
 .ingredient-nutrition { display: block; margin-top: 6px; }
-.previous-menu-label { margin: 0 0 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .meal-sections { display: grid; gap: 8px; margin-top: 12px; }
 .meal-section { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: #fffaf0; padding: 0 10px; }
 .meal-section > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
