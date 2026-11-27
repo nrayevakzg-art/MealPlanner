@@ -6,7 +6,9 @@
   <meta name="color-scheme" content="light">
   <title>Меню дома — план на неделю</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="data/nutrition.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="nutrition-ui.js" defer></script>
 </head>
 <body>
   <header class="topbar"><a class="brand" href="#">меню<span>дома</span><span class="brand-dot" aria-hidden="true">●</span></a><span class="top-note">Меньше забот. Больше времени вместе.</span></header>
@@ -47,6 +49,30 @@
       </details>
       <p id="recipe-feedback" class="form-feedback" role="status" hidden></p>
       <div id="custom-recipe-list" class="custom-recipe-list"></div>
+    </section>
+    <section class="nutrition-section" aria-labelledby="nutrition-title">
+      <div class="section-heading"><div><p class="eyebrow">СПРАВОЧНИК ПРОДУКТОВ</p><h2 id="nutrition-title">КБЖУ продуктов</h2></div></div>
+      <p class="section-description">Найди продукт и посмотри значения на 100 г. Можно сохранить свои данные с упаковки.</p>
+      <div class="recipe-editor nutrition-editor">
+        <div class="recipe-field"><label for="nutrition-product">Название продукта</label><input id="nutrition-product" list="product-options" maxlength="80" autocomplete="off" placeholder="Начни вводить название"></div>
+        <div id="nutrition-info" class="nutrition-info" role="status">Выбери продукт из подсказок или введи новый.</div>
+        <form id="nutrition-form" novalidate>
+          <div id="nutrition-group-field" class="recipe-field" hidden><label for="nutrition-group">Категория нового продукта</label><select id="nutrition-group"><option value="">Выбери категорию</option><option value="0">Молочка</option><option value="1">Крупы</option><option value="2">Мясо/рыба/птица</option><option value="4">Овощи</option><option value="5">Фрукты</option><option value="6">Специи</option><option value="3">Другое</option></select></div>
+          <div class="nutrition-grid">
+            <div class="recipe-field"><label for="nutrition-kcal">Ккал на 100 г</label><input id="nutrition-kcal" inputmode="decimal"></div>
+            <div class="recipe-field"><label for="nutrition-protein">Белки, г</label><input id="nutrition-protein" inputmode="decimal"></div>
+            <div class="recipe-field"><label for="nutrition-fat">Жиры, г</label><input id="nutrition-fat" inputmode="decimal"></div>
+            <div class="recipe-field"><label for="nutrition-carbs">Углеводы, г</label><input id="nutrition-carbs" inputmode="decimal"></div>
+          </div>
+          <div class="nutrition-grid">
+            <div class="recipe-field"><label for="nutrition-basis">Значения указаны для</label><select id="nutrition-basis"><option value="">Выбери основу веса</option><option value="whole">Продукта целиком как взвешен</option><option value="edible">Съедобной части</option></select></div>
+            <div id="nutrition-fraction-field" class="recipe-field" hidden><label for="nutrition-fraction">Съедобная часть, % от веса</label><input id="nutrition-fraction" inputmode="decimal" placeholder="Например, 90"></div>
+          </div>
+          <p class="form-hint">Если значения для съедобной части, укажи её долю от закупочного веса. Не знаешь долю — оставь поле пустым.</p>
+          <p id="nutrition-error" class="error" role="alert" hidden></p><p id="nutrition-feedback" class="form-feedback" role="status" hidden></p>
+          <div class="recipe-actions"><button class="button-primary" type="submit">Сохранить КБЖУ</button><button id="nutrition-reset" class="button-secondary" type="button">Вернуть данные справочника</button></div>
+        </form>
+      </div>
     </section>
     <section aria-labelledby="week-title" class="week-section">
       <div class="section-heading"><div><p class="eyebrow">01 / ПЛАНИРУЕМ</p><h2 id="week-title">Меню на неделю</h2></div><span id="meal-count" class="counter">Выбрано блюд: 0 из 28</span></div>

@@ -38,7 +38,7 @@ const peopleInput = document.querySelector('#people');
 const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
-let state = {people:1, menu:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular'};
+let state = {people:1, menu:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}};
 let peopleValid = true;
 let ingredientSequence = 0;
 const moveControls = new Map();
@@ -61,6 +61,14 @@ function validGrams(value) {
 
 function isRecord(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validNutrition(value) {
+  return isRecord(value) && ['kcal', 'protein', 'fat', 'carbs'].every(key => typeof value[key] === 'number' && Number.isFinite(value[key]) && value[key] >= 0) &&
+    value.kcal <= 1000 && value.protein + value.fat + value.carbs <= 100 &&
+    (value.basis === 'whole' || value.basis === 'edible') &&
+    (value.fraction === null || (typeof value.fraction === 'number' && Number.isFinite(value.fraction) && value.fraction > 0 && value.fraction <= 1)) &&
+    (value.basis !== 'whole' || value.fraction === 1);
 }
 
 function findProduct(name, products = PRODUCTS) {
@@ -147,7 +155,15 @@ function loadState() {
         if (totals[id] === grams) haveProducts[id] = grams;
       }
     }
-    state = {people, menu, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular'};
+    const customNutrition = {};
+    if (saved.customNutrition !== undefined && !isRecord(saved.customNutrition)) damaged = true;
+    if (isRecord(saved.customNutrition)) {
+      for (const [id, value] of Object.entries(saved.customNutrition)) {
+        if (!Object.hasOwn(PRODUCTS, id) || !validNutrition(value)) { damaged = true; continue; }
+        customNutrition[id] = {kcal:value.kcal, protein:value.protein, fat:value.fat, carbs:value.carbs, basis:value.basis, fraction:value.fraction};
+      }
+    }
+    state = {people, menu, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition};
     if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.');
   } catch {
     notifyStorage('Не удалось восстановить меню. Можно составить новое; оно сохранится, если хранилище браузера доступно.');
@@ -191,6 +207,56 @@ function refreshDishButton(button, recipeId) {
   name.className = 'dish-name';
   name.textContent = recipe.name;
   button.append(image, name);
+}
+
+function nutritionSource(id, name) {
+  return NUTRITION_DATA[id] || Object.values(NUTRITION_DATA).find(item => nameKey(item.label) === nameKey(name));
+}
+
+function calculateNutrition(recipes) {
+  const totals = {kcal:0, protein:0, fat:0, carbs:0};
+  const missing = new Set();
+  for (const recipe of recipes) {
+    for (const [id, grams] of Object.entries(recipe.ingredients)) {
+      const product = PRODUCTS[id];
+      const nutrition = state.customNutrition[id] || nutritionSource(id, product?.[0]);
+      if (!nutrition || !Number.isFinite(nutrition.fraction) ||
+          !['kcal', 'protein', 'fat', 'carbs'].every(key => Number.isFinite(nutrition[key]))) {
+        missing.add(product?.[0] || id);
+        continue;
+      }
+      for (const key of Object.keys(totals)) totals[key] += grams * nutrition.fraction * nutrition[key] / 100;
+    }
+  }
+  return {totals, missing:[...missing]};
+}
+
+function renderDayNutrition(day) {
+  const block = document.querySelector(`#nutrition-day-${day}`);
+  if (!block) return;
+  const recipes = CATEGORIES.map(([category]) => recipeById.get(state.menu[`${day}-${category}`])).filter(Boolean);
+  block.replaceChildren();
+  if (!recipes.length) { block.hidden = true; return; }
+  block.hidden = false;
+  const {totals, missing} = calculateNutrition(recipes);
+  const title = document.createElement('strong');
+  title.textContent = missing.length ? 'КБЖУ за день: неполный расчёт' : 'КБЖУ за день на 1 человека';
+  const values = document.createElement('p');
+  const num = value => (Math.round(value * 10) / 10).toLocaleString('ru-RU', {maximumFractionDigits:1});
+  values.textContent = `${missing.length ? 'Известная часть: ' : ''}${Math.round(totals.kcal)} ккал · Б ${num(totals.protein)} г · Ж ${num(totals.fat)} г · У ${num(totals.carbs)} г`;
+  block.append(title, values);
+  if (missing.length) {
+    const warning = document.createElement('p');
+    warning.textContent = `Нет данных о составе или съедобной части: ${missing.join(', ')}.`;
+    block.append(warning);
+  }
+  const note = document.createElement('p');
+  note.textContent = 'По выбранным блюдам на 1 человека; примерный расчёт по сырым ингредиентам.';
+  block.append(note);
+}
+
+function renderAllDayNutrition() {
+  DAYS.forEach((_, day) => renderDayNutrition(day));
 }
 
 function buildWeek() {
@@ -248,13 +314,19 @@ function buildWeek() {
         document.querySelector('#menu-feedback').hidden = true;
         saveState();
         renderShopping();
+        renderDayNutrition(index);
       });
       field.append(label, select);
       addMoveControls(field, key, index, category, labelText);
       fields.append(field);
     });
-    card.append(heading, fields);
+    const nutrition = document.createElement('div');
+    nutrition.className = 'day-nutrition';
+    nutrition.id = `nutrition-day-${index}`;
+    nutrition.setAttribute('aria-live', 'polite');
+    card.append(heading, fields, nutrition);
     week.append(card);
+    renderDayNutrition(index);
   });
   applyMenuView();
 }
@@ -954,6 +1026,13 @@ function refreshProducts() {
     const option = document.createElement('option');
     option.value = name;
     options.append(option);
+  });
+  Object.entries(NUTRITION_DATA).filter(([id]) => id.startsWith('extra-')).forEach(([, product]) => {
+    if (!findProduct(product.label)) {
+      const option = document.createElement('option');
+      option.value = product.label;
+      options.append(option);
+    }
   });
 }
 

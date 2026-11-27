@@ -183,3 +183,13 @@ footer { border-color: #bfa47d; }
   .intro-photo { height: auto; aspect-ratio: 4 / 3; }
   .intro-photo img { object-position: center 65%; }
 }
+
+.nutrition-section { margin-top: 50px; }
+.nutrition-editor { padding: 24px; }
+.nutrition-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-top: 16px; }
+.nutrition-info { margin: 16px 0; line-height: 1.6; overflow-wrap: anywhere; }
+.nutrition-info a { color: var(--green); }
+#nutrition-group-field { margin-top: 16px; }
+@media(max-width:520px) { .nutrition-editor { padding: 16px; } .nutrition-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.day-nutrition { margin-top: 18px; padding: 12px; border-radius: 8px; background: #e8eddc; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.day-nutrition p { margin: 6px 0 0; }
