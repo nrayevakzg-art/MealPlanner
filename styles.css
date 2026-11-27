@@ -212,3 +212,14 @@ footer { border-color: #bfa47d; }
 #nutrition-entry[open] > summary::before { content: '−'; }
 .ingredient-nutrition { display: block; margin-top: 6px; }
 .previous-menu-label { margin: 0 0 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.meal-sections { display: grid; gap: 8px; margin-top: 12px; }
+.meal-section { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: #fffaf0; padding: 0 10px; }
+.meal-section > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.meal-section > summary::before { content: '+'; margin-right: 8px; }
+.meal-section[open] > summary::before { content: '−'; }
+.meal-section[open] { padding-bottom: 12px; }
+.meal-fields { display: grid; grid-template-columns: 1fr; gap: 0; }
+.meal-dish-preview { display: none; }
+.dashboard .meal-dish-preview:not([hidden]) { display: block; order: 1; }
+.dashboard .meal-dish-preview .dish-image { display: block; }
+.dashboard .meal-dish-preview .dish-name { padding: 8px; }

@@ -3,6 +3,7 @@
 const STORAGE_KEY = 'menu-doma-v1';
 const DAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 const CATEGORIES = [['first', 'Первое'], ['main', 'Второе'], ['salad', 'Салат'], ['dessert', 'Десерт']];
+const MEAL_TIMES = [['breakfast', 'Завтрак'], ['lunch', 'Обед'], ['dinner', 'Ужин']];
 // Старые номера категорий сохраняются: свои продукты уже записаны с ними.
 const GROUPS = ['Молочка', 'Крупы', 'Мясо/рыба/птица', 'Другое', 'Овощи', 'Фрукты', 'Специи'];
 const GROUP_ORDER = [0, 1, 2, 4, 5, 6, 3];
@@ -99,7 +100,7 @@ const peopleInput = document.querySelector('#people');
 const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
-let state = {menuFormat:1, people:1, menu:{}, portions:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
+let state = {menuFormat:2, people:1, menu:{}, portions:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
 let peopleValid = true;
 let calorieLimitValid = true;
 let storageReadOnly = false;
@@ -161,7 +162,7 @@ function loadState() {
     const saved = JSON.parse(raw);
     if (!isRecord(saved)) throw new Error('Invalid state');
     let damaged = !validPeople(saved.people);
-    if (saved.menuFormat !== undefined && saved.menuFormat !== 1) {
+    if (saved.menuFormat !== undefined && saved.menuFormat !== 1 && saved.menuFormat !== 2) {
       notifyStorage('Этот формат меню пока не поддерживается. Сохранённые данные не изменены.');
       storageReadOnly = true;
       return;
@@ -202,9 +203,9 @@ function loadState() {
     const menu = {};
     if (!isRecord(saved.menu)) damaged = true;
     for (const [key, id] of Object.entries(isRecord(saved.menu) ? saved.menu : {})) {
-      const match = /^([0-6])-(first|main|salad|dessert)$/.exec(key);
+      const match = /^([0-6])-(?:(breakfast|lunch|dinner)-)?(first|main|salad|dessert)$/.exec(key);
       const recipe = recipeById.get(id);
-      if (!match || !recipe || recipe.category !== match[2]) {
+      if (!match || (saved.menuFormat !== 2 && match[2]) || !recipe || recipe.category !== match[3]) {
         damaged = true;
         continue;
       }
@@ -243,7 +244,7 @@ function loadState() {
     const calorieLimit = saved.calorieLimit === undefined || saved.calorieLimit === null ? null : saved.calorieLimit;
     const limitIsValid = calorieLimit === null || (Number.isInteger(calorieLimit) && calorieLimit >= 1 && calorieLimit <= 100000);
     if (!limitIsValid) damaged = true;
-    state = {menuFormat:1, people, menu, portions, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
+    state = {menuFormat:2, people, menu, portions, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
     if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.');
   } catch {
     notifyStorage('Не удалось восстановить меню. Можно составить новое; оно сохранится, если хранилище браузера доступно.');
@@ -327,11 +328,11 @@ function renderDishNutrition(key) {
 }
 
 function renderDayNutrition(day) {
-  CATEGORIES.forEach(([category]) => renderDishNutrition(`${day}-${category}`));
+  const keys = Object.keys(state.menu).filter(key => key.startsWith(`${day}-`));
+  keys.forEach(renderDishNutrition);
   const block = document.querySelector(`#nutrition-day-${day}`);
   if (!block) return;
-  const recipes = CATEGORIES.map(([category]) => {
-    const key = `${day}-${category}`;
+  const recipes = keys.map(key => {
     const recipe = recipeById.get(state.menu[key]);
     return recipe ? {recipe, portion:state.portions[key] ?? 100} : null;
   }).filter(Boolean);
@@ -405,8 +406,9 @@ function buildWeek() {
     previousTitle.textContent = 'Ранее выбранные блюда';
     const updatePreviousTitle = () => { previousTitle.hidden = !CATEGORIES.some(([category]) => state.menu[`${index}-${category}`]); };
     updatePreviousTitle();
-    CATEGORIES.forEach(([category, labelText]) => {
-      const key = `${index}-${category}`;
+    const renderFields = (container, mealId, mealLabel) => CATEGORIES.forEach(([category, labelText]) => {
+      const key = mealId ? `${index}-${mealId}-${category}` : `${index}-${category}`;
+      if (!mealId && !state.menu[key]) return;
       const field = document.createElement('div');
       field.className = 'dish-field';
       const label = document.createElement('label');
@@ -414,7 +416,7 @@ function buildWeek() {
       label.textContent = labelText;
       const select = document.createElement('select');
       select.id = key;
-      select.setAttribute('aria-label', `${day}: ${labelText.toLowerCase()}`);
+      select.setAttribute('aria-label', `${day}, ${mealLabel}: ${labelText.toLowerCase()}`);
       select.add(new Option('Не выбрано', ''));
       RECIPES.filter(recipe => recipe.category === category).forEach(recipe => select.add(new Option(recipe.name, recipe.id)));
       select.value = state.menu[key] || '';
@@ -439,15 +441,26 @@ function buildWeek() {
         updatePreviousTitle();
         delete state.portions[key];
         select.classList.toggle('chosen', Boolean(select.value));
-        refreshDishButton(moveControls.get(key).button, select.value);
+        refreshDishButton(dishPreview, select.value);
         refreshPortion();
         document.querySelector('#menu-feedback').hidden = true;
         saveState();
         renderShopping();
+        renderDishNutrition(key);
         renderDayNutrition(index);
+        if (!mealId && !select.value) field.remove();
       });
       field.append(label, select);
-      addMoveControls(field, key, index, category, labelText);
+      let dishPreview;
+      if (!mealId) {
+        addMoveControls(field, key, index, category, labelText);
+        dishPreview = moveControls.get(key).button;
+      } else {
+        dishPreview = document.createElement('div');
+        dishPreview.className = 'meal-dish-preview';
+        refreshDishButton(dishPreview, state.menu[key]);
+        field.append(dishPreview);
+      }
       const portionControls = document.createElement('div');
       portionControls.className = 'portion-controls';
       const portionText = document.createElement('span');
@@ -493,13 +506,27 @@ function buildWeek() {
       dishNutrition.id = `nutrition-dish-${key}`;
       field.append(dishNutrition);
       refreshPortion();
-      fields.append(field);
+      container.append(field);
+    });
+    renderFields(fields, '', 'ранее выбранные блюда');
+    const mealSections = document.createElement('div');
+    mealSections.className = 'meal-sections';
+    MEAL_TIMES.forEach(([mealId, mealLabel]) => {
+      const section = document.createElement('details');
+      section.className = 'meal-section';
+      const summary = document.createElement('summary');
+      summary.textContent = mealLabel;
+      const mealFields = document.createElement('div');
+      mealFields.className = 'day-fields meal-fields';
+      renderFields(mealFields, mealId, mealLabel);
+      section.append(summary, mealFields);
+      mealSections.append(section);
     });
     const nutrition = document.createElement('div');
     nutrition.className = 'day-nutrition';
     nutrition.id = `nutrition-day-${index}`;
     nutrition.setAttribute('aria-live', 'polite');
-    card.append(heading, previousTitle, fields, nutrition);
+    card.append(heading, previousTitle, fields, mealSections, nutrition);
     week.append(card);
     renderDayNutrition(index);
   });
@@ -794,7 +821,8 @@ function showEmpty(message) {
 function renderShopping() {
   exportFeedback();
   const count = Object.keys(state.menu).length;
-  document.querySelector('#meal-count').textContent = `Выбрано блюд: ${count} из 28`;
+  const legacyCount = Object.keys(state.menu).filter(key => /^\d-(first|main|salad|dessert)$/.test(key)).length;
+  document.querySelector('#meal-count').textContent = `Выбрано блюд: ${count} из ${84 + legacyCount}`;
   shoppingList.replaceChildren();
   document.querySelector('#shopping-count').hidden = true;
   if (!peopleValid) {
