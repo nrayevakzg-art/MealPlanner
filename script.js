@@ -99,9 +99,10 @@ const peopleInput = document.querySelector('#people');
 const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
-let state = {people:1, menu:{}, portions:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
+let state = {menuFormat:1, people:1, menu:{}, portions:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
 let peopleValid = true;
 let calorieLimitValid = true;
+let storageReadOnly = false;
 let ingredientSequence = 0;
 const moveControls = new Map();
 const moveTargets = new Map();
@@ -160,6 +161,11 @@ function loadState() {
     const saved = JSON.parse(raw);
     if (!isRecord(saved)) throw new Error('Invalid state');
     let damaged = !validPeople(saved.people);
+    if (saved.menuFormat !== undefined && saved.menuFormat !== 1) {
+      notifyStorage('Этот формат меню пока не поддерживается. Сохранённые данные не изменены.');
+      storageReadOnly = true;
+      return;
+    }
     const customProducts = {};
     if (saved.customProducts !== undefined && !isRecord(saved.customProducts)) damaged = true;
     if (isRecord(saved.customProducts)) {
@@ -237,7 +243,7 @@ function loadState() {
     const calorieLimit = saved.calorieLimit === undefined || saved.calorieLimit === null ? null : saved.calorieLimit;
     const limitIsValid = calorieLimit === null || (Number.isInteger(calorieLimit) && calorieLimit >= 1 && calorieLimit <= 100000);
     if (!limitIsValid) damaged = true;
-    state = {people, menu, portions, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
+    state = {menuFormat:1, people, menu, portions, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
     if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.');
   } catch {
     notifyStorage('Не удалось восстановить меню. Можно составить новое; оно сохранится, если хранилище браузера доступно.');
@@ -246,6 +252,10 @@ function loadState() {
 
 function saveState() {
   reconcileHaveProducts();
+  if (storageReadOnly) {
+    notifyStorage('Этот формат меню пока не поддерживается. Сохранённые данные не изменены.');
+    return false;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     storageMessage.hidden = true;
@@ -390,6 +400,11 @@ function buildWeek() {
     heading.append(title, targetButton, number);
     const fields = document.createElement('div');
     fields.className = 'day-fields';
+    const previousTitle = document.createElement('p');
+    previousTitle.className = 'previous-menu-label';
+    previousTitle.textContent = 'Ранее выбранные блюда';
+    const updatePreviousTitle = () => { previousTitle.hidden = !CATEGORIES.some(([category]) => state.menu[`${index}-${category}`]); };
+    updatePreviousTitle();
     CATEGORIES.forEach(([category, labelText]) => {
       const key = `${index}-${category}`;
       const field = document.createElement('div');
@@ -421,6 +436,7 @@ function buildWeek() {
         }
         if (select.value) state.menu[key] = select.value;
         else delete state.menu[key];
+        updatePreviousTitle();
         delete state.portions[key];
         select.classList.toggle('chosen', Boolean(select.value));
         refreshDishButton(moveControls.get(key).button, select.value);
@@ -483,7 +499,7 @@ function buildWeek() {
     nutrition.className = 'day-nutrition';
     nutrition.id = `nutrition-day-${index}`;
     nutrition.setAttribute('aria-live', 'polite');
-    card.append(heading, fields, nutrition);
+    card.append(heading, previousTitle, fields, nutrition);
     week.append(card);
     renderDayNutrition(index);
   });

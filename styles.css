@@ -211,3 +211,4 @@ footer { border-color: #bfa47d; }
 #nutrition-entry > summary::before { content: '+'; margin-right: 8px; font-size: 20px; }
 #nutrition-entry[open] > summary::before { content: '−'; }
 .ingredient-nutrition { display: block; margin-top: 6px; }
+.previous-menu-label { margin: 0 0 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
