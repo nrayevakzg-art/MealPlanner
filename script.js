@@ -29,7 +29,37 @@ const RECIPES = [
   {id:'beet-salad', category:'salad', name:'Свекольный салат', ingredients:{beet:150, sourCream:30, salt:1}},
   {id:'curd-bake', category:'dessert', name:'Творожная запеканка', ingredients:{curd:150, egg:30, flour:15, sugar:20, butter:5}},
   {id:'baked-apple', category:'dessert', name:'Печёное яблоко', ingredients:{apple:180, raisins:15, honey:10}},
-  {id:'pancakes', category:'dessert', name:'Блинчики', ingredients:{milk:100, flour:50, egg:30, sugar:10, oil:5, salt:1}}
+  {id:'pancakes', category:'dessert', name:'Блинчики', ingredients:{milk:100, flour:50, egg:30, sugar:10, oil:5, salt:1}},
+  {id:'new-schi', category:'first', name:'Щи из свежей капусты', ingredients:{beef:70,cabbage:100,potato:80,carrot:25,onion:20,oil:5,salt:1}},
+  {id:'new-chicken-rice-soup', category:'first', name:'Куриный суп с рисом', ingredients:{chicken:70,rice:20,potato:80,carrot:25,onion:20,salt:1}},
+  {id:'new-chicken-buckwheat-soup', category:'first', name:'Куриный суп с гречкой', ingredients:{chicken:70,buckwheat:20,potato:80,carrot:25,onion:20,salt:1}},
+  {id:'new-beef-rice-soup', category:'first', name:'Суп с говядиной и рисом', ingredients:{beef:70,rice:20,potato:80,carrot:25,onion:20,salt:1}},
+  {id:'new-fish-soup', category:'first', name:'Рыбный суп с картофелем', ingredients:{fish:100,potato:100,carrot:30,onion:20,greens:5,salt:1}},
+  {id:'new-fish-rice-soup', category:'first', name:'Рыбный суп с рисом', ingredients:{fish:100,rice:20,potato:70,carrot:25,onion:20,salt:1}},
+  {id:'new-beef-noodle-soup', category:'first', name:'Суп с говядиной и лапшой', ingredients:{beef:70,pasta:25,potato:70,carrot:25,onion:20,salt:1}},
+  {id:'new-milk-noodle-soup', category:'first', name:'Молочный суп с вермишелью', ingredients:{milk:250,pasta:35,sugar:5,butter:5,salt:1}},
+  {id:'new-tomato-rice-soup', category:'first', name:'Томатный суп с рисом', ingredients:{tomato:120,tomatoPaste:10,rice:25,onion:25,carrot:20,oil:5,salt:1}},
+  {id:'new-potato-puree-soup', category:'first', name:'Картофельный суп-пюре', ingredients:{potato:150,carrot:30,onion:25,milk:70,butter:5,salt:1}},
+  {id:'new-carrot-puree-soup', category:'first', name:'Морковный суп-пюре', ingredients:{carrot:130,potato:70,onion:20,milk:60,oil:5,salt:1}},
+  {id:'new-beet-soup', category:'first', name:'Свекольник с картофелем', ingredients:{beet:100,potato:80,carrot:20,onion:20,sourCream:20,greens:5,salt:1}},
+  {id:'new-cabbage-chicken-soup', category:'first', name:'Щи с курицей', ingredients:{chicken:70,cabbage:100,potato:80,carrot:20,onion:20,salt:1}},
+  {id:'new-veg-noodle-soup', category:'first', name:'Овощной суп с вермишелью', ingredients:{potato:80,cabbage:60,carrot:30,onion:20,pasta:20,oil:5,salt:1}},
+  {id:'new-tomato-chicken-soup', category:'first', name:'Томатный суп с курицей', ingredients:{chicken:70,tomato:100,potato:70,carrot:20,onion:20,tomatoPaste:10,oil:5,salt:1}},
+  {id:'new-chicken-rice', category:'main', name:'Курица с рисом и овощами', ingredients:{chicken:150,rice:60,carrot:30,onion:25,oil:10,salt:2}},
+  {id:'new-chicken-buckwheat', category:'main', name:'Курица с гречкой', ingredients:{chicken:150,buckwheat:70,onion:25,oil:10,salt:2}},
+  {id:'new-chicken-pasta', category:'main', name:'Макароны с курицей', ingredients:{chicken:130,pasta:80,onion:25,oil:10,salt:2}},
+  {id:'new-beef-pasta', category:'main', name:'Макароны с говядиной', ingredients:{beef:130,pasta:80,onion:30,oil:10,salt:2}},
+  {id:'new-beef-potato', category:'main', name:'Тушёная говядина с картофелем', ingredients:{beef:140,potato:160,carrot:30,onion:30,oil:10,salt:2}},
+  {id:'new-beef-rice', category:'main', name:'Говядина с рисом и морковью', ingredients:{beef:130,rice:70,carrot:40,onion:25,oil:10,salt:2}},
+  {id:'new-fish-potato', category:'main', name:'Рыба с картофелем в духовке', ingredients:{fish:150,potato:160,onion:30,oil:10,salt:2}},
+  {id:'new-fish-buckwheat', category:'main', name:'Рыба с гречкой', ingredients:{fish:150,buckwheat:70,butter:10,salt:2}},
+  {id:'new-chicken-cabbage', category:'main', name:'Тушёная капуста с курицей', ingredients:{chicken:130,cabbage:180,carrot:40,onion:30,tomatoPaste:10,oil:10,salt:2}},
+  {id:'new-beef-cabbage', category:'main', name:'Тушёная капуста с говядиной', ingredients:{beef:130,cabbage:180,carrot:40,onion:30,oil:10,salt:2}},
+  {id:'new-omelette', category:'main', name:'Омлет на молоке', ingredients:{egg:120,milk:80,butter:5,salt:1}},
+  {id:'new-tomato-eggs', category:'main', name:'Яичница с помидорами', ingredients:{egg:120,tomato:120,oil:5,salt:1}},
+  {id:'new-potato-mash-chicken', category:'main', name:'Куриное филе с картофельным пюре', ingredients:{chicken:140,potato:180,milk:40,butter:10,salt:2}},
+  {id:'new-beef-cutlet-buckwheat', category:'main', name:'Говяжья котлета с гречкой', ingredients:{beef:140,onion:25,egg:15,buckwheat:70,oil:10,salt:2}},
+  {id:'new-chicken-cutlet-rice', category:'main', name:'Куриная котлета с рисом', ingredients:{chicken:140,onion:25,egg:15,rice:70,oil:10,salt:2}}
 ];
 const recipeById = new Map(RECIPES.map(recipe => [recipe.id, recipe]));
 // Даже при 28 одинаковых блюдах на 100 человек сумма остаётся точным целым.
@@ -121,7 +151,7 @@ function loadState() {
         if (!isRecord(recipe) || typeof recipe.id !== 'string' || !/^user-recipe-[1-9]\d*$/.test(recipe.id) || recipeById.has(recipe.id) ||
             !cleanName(recipe.name) || cleanName(recipe.name).length > 100 ||
             !CATEGORIES.some(([id]) => id === recipe.category) ||
-            RECIPES.some(r => r.category === recipe.category && nameKey(r.name) === nameKey(recipe.name)) ||
+            customRecipes.some(r => r.category === recipe.category && nameKey(r.name) === nameKey(recipe.name)) ||
             !isRecord(recipe.ingredients) || !Object.keys(recipe.ingredients).length ||
             !Object.entries(recipe.ingredients).every(([id, grams]) => Object.hasOwn(PRODUCTS, id) && Number.isSafeInteger(grams) && grams > 0 && grams <= LEGACY_MAX_PORTION_GRAMS)) {
           damaged = true;
@@ -211,7 +241,7 @@ function refreshDishButton(button, recipeId) {
   const image = document.createElement('img');
   image.className = 'dish-image';
   const categoryImages = {first:'vegetable-soup', main:'chicken-potato', salad:'fresh-salad', dessert:'curd-bake'};
-  const imageId = recipe.id.startsWith('user-') ? categoryImages[recipe.category] : recipe.id;
+  const imageId = recipe.id.startsWith('user-') || recipe.id.startsWith('new-') ? categoryImages[recipe.category] : recipe.id;
   image.src = `images/dishes/${imageId}.svg`;
   image.alt = '';
   image.width = 480;
