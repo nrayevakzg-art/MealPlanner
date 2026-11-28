@@ -231,3 +231,5 @@ footer { border-color: #bfa47d; }
 .dish-field.drag-over { outline: 3px solid var(--orange); outline-offset: 3px; }
 .dish-field > .move-target { width: 100%; white-space: normal; }
 .dashboard .dish-field > .move-target { order: 0; }
+.meal-nutrition { margin-top: 12px; padding: 10px; border-radius: 8px; background: #e8eddc; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.meal-nutrition p { margin: 6px 0 0; }

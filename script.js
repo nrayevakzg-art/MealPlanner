@@ -415,9 +415,37 @@ function renderDishNutrition(key) {
   block.textContent = `${missing.length ? 'Неполный КБЖУ: ' : 'На 1 человека: '}${Math.round(totals.kcal)} ккал · Б ${num(totals.protein)} г · Ж ${num(totals.fat)} г · У ${num(totals.carbs)} г${missing.length ? `. Нет данных: ${missing.join(', ')}.` : ''}`;
 }
 
+function renderMealNutrition(day, keys) {
+  const meals = [...MEAL_TIMES, ...(state.snackSlots[day] || []).map(id => [`snack-${id}`, `Перекус ${id}`])];
+  for (const [meal, label] of meals) {
+    const block = document.getElementById(`nutrition-meal-${day}-${meal}`);
+    if (!block) continue;
+    const recipes = keys.filter(key => {
+      const slot = moveSlot(key);
+      return slot && (meal === 'breakfast' ? slot.meal.startsWith('breakfast') : slot.meal === meal);
+    }).map(key => ({recipe:recipeById.get(state.menu[key]), portion:state.portions[key] ?? 100})).filter(item => item.recipe);
+    block.replaceChildren();
+    block.hidden = !recipes.length;
+    if (!recipes.length) continue;
+    const {totals, missing} = calculateNutrition(recipes);
+    const title = document.createElement('strong');
+    title.textContent = `${label}: ${missing.length ? 'неполный расчёт КБЖУ' : 'КБЖУ на 1 человека'}`;
+    const values = document.createElement('p');
+    const num = value => (Math.round(value * 10) / 10).toLocaleString('ru-RU', {maximumFractionDigits:1});
+    values.textContent = `${missing.length ? 'Известная часть: ' : ''}${Math.round(totals.kcal)} ккал · Б ${num(totals.protein)} г · Ж ${num(totals.fat)} г · У ${num(totals.carbs)} г`;
+    block.append(title, values);
+    if (missing.length) {
+      const warning = document.createElement('p');
+      warning.textContent = `Нет данных о составе или съедобной части: ${missing.join(', ')}.`;
+      block.append(warning);
+    }
+  }
+}
+
 function renderDayNutrition(day) {
   const keys = Object.keys(state.menu).filter(key => key.startsWith(`${day}-`));
   keys.forEach(renderDishNutrition);
+  renderMealNutrition(day, keys);
   const block = document.querySelector(`#nutrition-day-${day}`);
   if (!block) return;
   const recipes = keys.map(key => {
@@ -611,7 +639,12 @@ function buildWeek() {
         });
       } else renderFields(mealFields, mealId, mealLabel);
       if (mealId === 'lunch') renderFields(mealFields, '', 'обед, дополнительное блюдо');
-      section.append(summary, mealFields);
+      const mealNutrition = document.createElement('div');
+      mealNutrition.className = 'meal-nutrition';
+      mealNutrition.id = `nutrition-meal-${index}-${mealId}`;
+      mealNutrition.hidden = true;
+      mealNutrition.setAttribute('aria-live', 'polite');
+      section.append(summary, mealFields, mealNutrition);
       mealSections.append(section);
     });
     const snackSection = document.createElement('div');
@@ -641,7 +674,12 @@ function buildWeek() {
         moveControls.delete(key); moveTargets.delete(key);
         row.remove(); updateSnackButton(); saveState(); renderShopping(); renderDayNutrition(index); addSnack.focus();
       });
-      row.append(remove); snackList.append(row);
+      const snackNutrition = document.createElement('div');
+      snackNutrition.className = 'meal-nutrition';
+      snackNutrition.id = `nutrition-meal-${index}-snack-${id}`;
+      snackNutrition.hidden = true;
+      snackNutrition.setAttribute('aria-live', 'polite');
+      row.append(snackNutrition, remove); snackList.append(row);
     }
     (state.snackSlots[index] || []).forEach(addSnackRow);
     addSnack.addEventListener('click', () => {
