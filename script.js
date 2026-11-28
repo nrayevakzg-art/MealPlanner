@@ -224,6 +224,11 @@ function loadState() {
           continue;
         }
         const restored = {id:recipe.id, name:cleanName(recipe.name), category:recipe.category, ingredients:{...recipe.ingredients}};
+        if (recipe.snack === true) restored.snack = true;
+        if (recipe.snackNutrition !== undefined) {
+          if (recipe.snack !== true || !validNutrition(recipe.snackNutrition)) { damaged = true; continue; }
+          restored.snackNutrition = {...recipe.snackNutrition};
+        }
         customRecipes.push(restored);
         RECIPES.push(restored);
         recipeById.set(restored.id, restored);
@@ -392,7 +397,7 @@ function calculateNutrition(recipes) {
   for (const {recipe, portion} of recipes) {
     for (const [id, grams] of Object.entries(recipe.ingredients)) {
       const product = PRODUCTS[id];
-      const nutrition = state.customNutrition[id] || nutritionSource(id, product?.[0]);
+      const nutrition = recipe.snackNutrition || state.customNutrition[id] || nutritionSource(id, product?.[0]);
       if (!nutrition || !Number.isFinite(nutrition.fraction) ||
           !['kcal', 'protein', 'fat', 'carbs'].every(key => Number.isFinite(nutrition[key]))) {
         missing.add(product?.[0] || id);
@@ -528,9 +533,15 @@ function buildWeek() {
         otherGroup.label = 'Другие блюда и свои рецепты';
         RECIPES.forEach(recipe => {
           const option = new Option(recipe.name, recipe.id);
-          ((isBreakfast ? BREAKFAST_RECIPES : SNACK_RECIPES).has(recipe.id) ? preferredGroup : otherGroup).append(option);
+          const preferred = (isBreakfast ? BREAKFAST_RECIPES : SNACK_RECIPES).has(recipe.id) || (isSnack && recipe.snack);
+          if (preferred) preferredGroup.append(option);
+          else if (isBreakfast || state.menu[key] === recipe.id) otherGroup.append(option);
         });
-        select.append(preferredGroup, otherGroup);
+        select.append(preferredGroup);
+        if (otherGroup.children.length) {
+          if (isSnack) otherGroup.label = 'Ранее выбранное блюдо';
+          select.append(otherGroup);
+        }
       } else RECIPES.filter(recipe => !category || recipe.category === category).forEach(recipe => select.add(new Option(recipe.name, recipe.id)));
       select.value = state.menu[key] || '';
       select.classList.toggle('chosen', Boolean(select.value));
@@ -679,7 +690,7 @@ function buildWeek() {
       snackNutrition.id = `nutrition-meal-${index}-snack-${id}`;
       snackNutrition.hidden = true;
       snackNutrition.setAttribute('aria-live', 'polite');
-      row.append(snackNutrition, remove); snackList.append(row);
+      row.append(createSnackEditor(key), snackNutrition, remove); snackList.append(row);
     }
     (state.snackSlots[index] || []).forEach(addSnackRow);
     addSnack.addEventListener('click', () => {
@@ -1374,6 +1385,98 @@ function prepareCustomRecipe(name, category, rows) {
   });
   const valid = !errors.name && !errors.category && !errors.form && errors.rows.every(row => !Object.values(row).some(Boolean));
   return {valid, errors, newProducts, recipe:{id:nextId('user-recipe-', id => recipeById.has(id)), name, category, ingredients}};
+}
+
+// Свой перекус — обычный рецепт из одного продукта; заданные здесь КБЖУ относятся только к нему.
+function createSnackEditor(key) {
+  const editor = document.createElement('details');
+  editor.className = 'snack-editor';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Добавить свой вариант';
+  const form = document.createElement('form');
+  form.noValidate = true;
+  const inputs = {};
+  function field(id, label, type = 'text') {
+    const input = document.createElement('input');
+    input.id = `${key}-own-${id}`;
+    input.type = type;
+    if (type === 'text') input.maxLength = 80;
+    inputs[id] = input;
+    createRecipeField(label, input, form);
+    return input;
+  }
+  const name = field('name', 'Название продукта или перекуса');
+  name.setAttribute('list', 'product-options');
+  const group = document.createElement('select');
+  group.id = `${key}-own-group`;
+  group.add(new Option('Выбери категорию', ''));
+  GROUP_ORDER.forEach(id => group.add(new Option(GROUPS[id], String(id))));
+  createRecipeField('Категория закупки', group, form);
+  name.addEventListener('input', () => {
+    const id = findProduct(name.value);
+    group.disabled = Boolean(id);
+    if (id) group.value = String(PRODUCTS[id][1]);
+    else if (group.dataset.existing === 'true') group.value = '';
+    group.dataset.existing = String(Boolean(id));
+  });
+  const grams = field('grams', 'Вес 1 порции, г', 'number');
+  grams.min = '1'; grams.max = String(MAX_PORTION_GRAMS); grams.step = '1'; grams.inputMode = 'numeric';
+  const hint = document.createElement('p');
+  hint.className = 'form-hint';
+  hint.textContent = 'КБЖУ на 100 г указанного веса — по желанию. Заполни все 4 значения или оставь все пустыми: используем справочник, если продукт известен. Эти значения относятся только к этому перекусу.';
+  form.append(hint);
+  for (const [id, label] of [['kcal','Ккал на 100 г'], ['protein','Белки, г'], ['fat','Жиры, г'], ['carbs','Углеводы, г']]) {
+    field(id, label).inputMode = 'decimal';
+  }
+  const submit = document.createElement('button');
+  submit.type = 'submit'; submit.className = 'button-secondary';
+  submit.textContent = 'Сохранить и выбрать';
+  const error = document.createElement('p');
+  error.className = 'error'; error.setAttribute('role', 'alert'); error.hidden = true;
+  form.append(submit, error);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const result = prepareCustomRecipe(name.value, 'dessert', [{name:name.value, group:group.value, grams:grams.value}]);
+    setFieldError(name, result.errors.name || result.errors.rows[0].name);
+    setFieldError(group, result.errors.rows[0].group);
+    setFieldError(grams, result.errors.rows[0].grams);
+    const keys = ['kcal','protein','fat','carbs'];
+    const hasNutrition = keys.some(id => inputs[id].value.trim() !== '');
+    const nutrition = {basis:'whole', fraction:1};
+    for (const id of keys) {
+      const raw = inputs[id].value.trim().replace(',', '.');
+      nutrition[id] = raw === '' ? NaN : Number(raw);
+    }
+    const nutritionValid = !hasNutrition || validNutrition(nutrition);
+    for (const id of keys) setFieldError(inputs[id], nutritionValid ? '' : 'Укажи все 4 значения: числа от 0, до 1000 ккал и сумма БЖУ до 100 г.');
+    error.hidden = true;
+    if (!result.valid || !nutritionValid) {
+      form.querySelector('[aria-invalid="true"]')?.focus();
+      return;
+    }
+    const recipe = result.recipe;
+    recipe.snack = true;
+    if (hasNutrition) recipe.snackNutrition = nutrition;
+    // Проверяем будущую закупку до изменения каталога и сохранения.
+    recipeById.set(recipe.id, recipe);
+    const menu = {...state.menu, [key]:recipe.id};
+    const portions = {...state.portions}; delete portions[key];
+    const safe = shoppingIsSafe(menu, portions);
+    recipeById.delete(recipe.id);
+    if (!safe) {
+      error.textContent = 'Общий вес продуктов слишком велик. Уменьши вес порции.';
+      error.hidden = false;
+      return;
+    }
+    Object.assign(PRODUCTS, result.newProducts);
+    Object.assign(state.customProducts, result.newProducts);
+    RECIPES.push(recipe); recipeById.set(recipe.id, recipe); state.customRecipes.push(recipe);
+    state.menu = menu; state.portions = portions;
+    saveState(); buildWeek(); buildRecipeReference(); refreshProducts(); renderCustomRecipes(); renderShopping();
+    document.getElementById(key)?.focus();
+  });
+  editor.append(summary, form);
+  return editor;
 }
 
 function setFieldError(input, message) {
