@@ -543,11 +543,18 @@ function buildWeek() {
           select.append(otherGroup);
         }
       } else RECIPES.filter(recipe => !category || recipe.category === category).forEach(recipe => select.add(new Option(recipe.name, recipe.id)));
+      if (isSnack) select.add(new Option('+ Добавить свой перекус', '__add-snack__'));
       select.value = state.menu[key] || '';
       select.classList.toggle('chosen', Boolean(select.value));
       select.addEventListener('change', () => {
         closeMovePanels();
         const oldId = state.menu[key] || '';
+        if (isSnack && select.value === '__add-snack__') {
+          select.value = oldId;
+          document.getElementById(`${key}-own-dialog`).showModal();
+          document.getElementById(`${key}-own-name`).focus();
+          return;
+        }
         const candidate = {...state.menu};
         if (select.value) candidate[key] = select.value;
         else delete candidate[key];
@@ -1389,10 +1396,14 @@ function prepareCustomRecipe(name, category, rows) {
 
 // Свой перекус — обычный рецепт из одного продукта; заданные здесь КБЖУ относятся только к нему.
 function createSnackEditor(key) {
-  const editor = document.createElement('details');
+  const editor = document.createElement('dialog');
+  editor.id = `${key}-own-dialog`;
   editor.className = 'snack-editor';
-  const summary = document.createElement('summary');
-  summary.textContent = 'Добавить свой вариант';
+  const summary = document.createElement('h3');
+  summary.id = `${key}-own-title`;
+  summary.textContent = 'Добавить свой перекус';
+  editor.setAttribute('aria-labelledby', summary.id);
+  editor.addEventListener('close', () => document.getElementById(key)?.focus());
   const form = document.createElement('form');
   form.noValidate = true;
   const inputs = {};
@@ -1406,17 +1417,18 @@ function createSnackEditor(key) {
     return input;
   }
   const name = field('name', 'Название продукта или перекуса');
+  name.placeholder = 'Например, Сникерс';
   name.setAttribute('list', 'product-options');
   const group = document.createElement('select');
   group.id = `${key}-own-group`;
-  group.add(new Option('Выбери категорию', ''));
   GROUP_ORDER.forEach(id => group.add(new Option(GROUPS[id], String(id))));
+  group.value = '3';
   createRecipeField('Категория закупки', group, form);
   name.addEventListener('input', () => {
     const id = findProduct(name.value);
     group.disabled = Boolean(id);
     if (id) group.value = String(PRODUCTS[id][1]);
-    else if (group.dataset.existing === 'true') group.value = '';
+    else if (group.dataset.existing === 'true') group.value = '3';
     group.dataset.existing = String(Boolean(id));
   });
   const grams = field('grams', 'Вес 1 порции, г', 'number');
@@ -1433,7 +1445,11 @@ function createSnackEditor(key) {
   submit.textContent = 'Сохранить и выбрать';
   const error = document.createElement('p');
   error.className = 'error'; error.setAttribute('role', 'alert'); error.hidden = true;
-  form.append(submit, error);
+  const cancel = document.createElement('button');
+  cancel.type = 'button'; cancel.className = 'button-secondary';
+  cancel.textContent = 'Отмена';
+  cancel.addEventListener('click', () => editor.close());
+  form.append(submit, cancel, error);
   form.addEventListener('submit', event => {
     event.preventDefault();
     const result = prepareCustomRecipe(name.value, 'dessert', [{name:name.value, group:group.value, grams:grams.value}]);
@@ -1472,7 +1488,7 @@ function createSnackEditor(key) {
     Object.assign(state.customProducts, result.newProducts);
     RECIPES.push(recipe); recipeById.set(recipe.id, recipe); state.customRecipes.push(recipe);
     state.menu = menu; state.portions = portions;
-    saveState(); buildWeek(); buildRecipeReference(); refreshProducts(); renderCustomRecipes(); renderShopping();
+    saveState(); editor.close(); buildWeek(); buildRecipeReference(); refreshProducts(); renderCustomRecipes(); renderShopping();
     document.getElementById(key)?.focus();
   });
   editor.append(summary, form);

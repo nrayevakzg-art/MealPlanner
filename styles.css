@@ -235,8 +235,9 @@ footer { border-color: #bfa47d; }
 .meal-nutrition p { margin: 6px 0 0; }
 
 /* Добавление своего варианта внутри перекуса */
-.snack-editor { margin-top: 10px; min-width: 0; }
-.snack-editor summary { display: flex; align-items: center; cursor: pointer; font-size: 13px; }
+.snack-editor { width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+.snack-editor::backdrop { background: rgb(0 0 0 / 45%); }
+.snack-editor h3 { margin: 0 0 12px; font-size: 20px; }
 .snack-editor form { display: grid; gap: 10px; padding: 10px 0; min-width: 0; }
 .snack-editor .recipe-field { min-width: 0; }
 .snack-editor input, .snack-editor select { width: 100%; min-width: 0; }
