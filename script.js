@@ -440,6 +440,7 @@ function renderAllDayNutrition() {
 }
 
 function buildWeek() {
+  const openMeals = new Set([...document.querySelectorAll('.meal-section[open]')].map(section => section.dataset.mealSection));
   stopDishDrag();
   activeMoveKey = null;
   moveControls.clear();
@@ -460,18 +461,11 @@ function buildWeek() {
     number.className = 'day-number';
     number.textContent = String(index + 1).padStart(2, '0');
     number.setAttribute('aria-hidden', 'true');
-    const targetButton = document.createElement('button');
-    targetButton.type = 'button';
-    targetButton.className = 'move-target';
-    targetButton.textContent = day;
-    targetButton.hidden = true;
-    targetButton.setAttribute('aria-label', `Перетащить блюдо на ${day.toLowerCase()}`);
-    targetButton.addEventListener('click', () => moveControls.get(activeMoveKey)?.chooseDay(index));
-    moveTargets.set(index, {button:targetButton, title, card});
-    heading.append(title, targetButton, number);
+    heading.append(title, number);
     const renderField = (container, key, mealLabel, category, labelText, legacy = false) => {
       const field = document.createElement('div');
       field.className = 'dish-field';
+      field.dataset.moveKey = key;
       const label = document.createElement('label');
       label.htmlFor = key;
       label.textContent = labelText;
@@ -520,19 +514,15 @@ function buildWeek() {
         renderShopping();
         renderDishNutrition(key);
         renderDayNutrition(index);
-        if (legacy && !select.value) field.remove();
+        if (legacy && !select.value) {
+          moveControls.delete(key);
+          moveTargets.delete(key);
+          field.remove();
+        }
       });
       field.append(label, select);
-      let dishPreview;
-      if (legacy && category) {
-        addMoveControls(field, key, index, category, labelText);
-        dishPreview = moveControls.get(key).button;
-      } else {
-        dishPreview = document.createElement('div');
-        dishPreview.className = 'meal-dish-preview';
-        refreshDishButton(dishPreview, state.menu[key]);
-        field.append(dishPreview);
-      }
+      addMoveControls(field, key, index, `${mealLabel}: ${labelText}`, card);
+      const dishPreview = moveControls.get(key).button;
       const portionControls = document.createElement('div');
       portionControls.className = 'portion-controls';
       const portionText = document.createElement('span');
@@ -590,6 +580,8 @@ function buildWeek() {
     MEAL_TIMES.forEach(([mealId, mealLabel]) => {
       const section = document.createElement('details');
       section.className = 'meal-section';
+      section.dataset.mealSection = `${index}-${mealId}`;
+      section.open = openMeals.has(section.dataset.mealSection);
       const summary = document.createElement('summary');
       summary.textContent = mealLabel;
       const mealFields = document.createElement('div');
@@ -618,21 +610,24 @@ function buildWeek() {
       const key = `${index}-snack-${id}`;
       const row = document.createElement('div');
       row.className = 'snack-row';
-      renderField(row, key, 'перекус', null, 'Перекус');
+      renderField(row, key, `перекус ${id}`, null, 'Перекус');
       const remove = document.createElement('button');
       remove.type = 'button'; remove.className = 'button-secondary';
       remove.textContent = 'Убрать перекус';
       remove.setAttribute('aria-label', `${day}: убрать перекус ${id}`);
       remove.addEventListener('click', () => {
+        closeMovePanels();
         state.snackSlots[index] = (state.snackSlots[index] || []).filter(n => n !== id);
         if (!state.snackSlots[index].length) delete state.snackSlots[index];
         delete state.menu[key]; delete state.portions[key];
+        moveControls.delete(key); moveTargets.delete(key);
         row.remove(); updateSnackButton(); saveState(); renderShopping(); renderDayNutrition(index); addSnack.focus();
       });
       row.append(remove); snackList.append(row);
     }
     (state.snackSlots[index] || []).forEach(addSnackRow);
     addSnack.addEventListener('click', () => {
+      closeMovePanels();
       const slots = state.snackSlots[index] ||= [];
       if (slots.length >= 20) return;
       let id = 1; while (slots.includes(id)) id++;
@@ -655,29 +650,43 @@ function buildWeek() {
 function closeMovePanels() {
   stopDishDrag();
   activeMoveKey = null;
-  for (const {button, title, card} of moveTargets.values()) {
+  for (const {button, field, card} of moveTargets.values()) {
     button.hidden = true;
-    title.hidden = false;
+    field.classList.remove('move-source', 'move-destination', 'drag-over');
     card.classList.remove('move-source', 'move-destination', 'drag-over');
   }
   for (const {button, panel} of moveControls.values()) {
     panel.hidden = true;
     button.setAttribute('aria-expanded', 'false');
   }
+  document.querySelectorAll('.meal-section').forEach(section => {
+    if (section.dataset.moveOpened === 'true') {
+      section.open = false;
+      delete section.dataset.moveOpened;
+    }
+  });
 }
 
-// Создаёт новое меню, не меняя исходное: обмен или явно выбранная замена.
-function createMovedMenu(menu, sourceKey, targetDay, mode = 'swap') {
-  if (mode !== 'swap' && mode !== 'replace') return null;
-  const source = /^([0-6])-(first|main|salad|dessert)$/.exec(sourceKey);
-  if (!source || !Number.isInteger(targetDay) || targetDay < 0 || targetDay > 6 || Number(source[1]) === targetDay) return null;
-  const sourceId = menu[sourceKey];
-  const sourceRecipe = recipeById.get(sourceId);
-  if (!sourceRecipe || sourceRecipe.category !== source[2]) return null;
-  const targetKey = `${targetDay}-${source[2]}`;
+function moveSlot(key) {
+  const fixed = /^([0-6])-(?:(lunch|dinner)-)?(first|main|salad|dessert)$/.exec(key);
+  if (fixed) return {day:Number(fixed[1]), meal:fixed[2] || 'lunch', category:fixed[3]};
+  const flexible = /^([0-6])-(breakfast(?:-extra-[1-9]\d*)?|snack-[1-9]\d*)$/.exec(key);
+  return flexible ? {day:Number(flexible[1]), meal:flexible[2], category:null} : null;
+}
+
+function slotAccepts(key, recipeId) {
+  const slot = moveSlot(key);
+  const recipe = recipeById.get(recipeId);
+  return Boolean(slot && recipe && (!slot.category || slot.category === recipe.category));
+}
+
+// При обмене каждое блюдо должно подходить категории своего нового места.
+function createMovedMenu(menu, sourceKey, targetKey, mode = 'swap') {
+  if (!['swap', 'replace'].includes(mode) || sourceKey === targetKey || !moveSlot(sourceKey) ||
+      !slotAccepts(targetKey, menu[sourceKey])) return null;
   const targetId = menu[targetKey];
-  if (targetId && recipeById.get(targetId)?.category !== source[2]) return null;
-  const next = {...menu, [targetKey]:sourceId};
+  if (targetId && mode === 'swap' && !slotAccepts(sourceKey, targetId)) return null;
+  const next = {...menu, [targetKey]:menu[sourceKey]};
   if (targetId && mode === 'swap') next[sourceKey] = targetId;
   else delete next[sourceKey];
   return next;
@@ -694,14 +703,30 @@ function createMovedPortions(portions, sourceKey, targetKey, targetOccupied, mod
   return next;
 }
 
-function addMoveControls(field, key, sourceDay, category, labelText) {
+function defaultMoveTarget(sourceKey, day) {
+  const source = moveSlot(sourceKey);
+  if (!source || source.day === day) return null;
+  const samePlace = sourceKey.replace(/^[0-6]-/, `${day}-`);
+  const candidates = [samePlace, ...moveTargets.keys()];
+  return candidates.find(key => moveSlot(key)?.day === day && moveTargets.has(key) &&
+    createMovedMenu(state.menu, sourceKey, key, 'replace')) || null;
+}
+
+function addMoveControls(field, key, sourceDay, labelText, card) {
+  const destination = document.createElement('button');
+  destination.type = 'button';
+  destination.className = 'move-target';
+  destination.textContent = `Сюда: ${labelText}`;
+  destination.setAttribute('aria-label', `Перенести сюда: ${DAYS[sourceDay]}, ${labelText}`);
+  destination.hidden = true;
+  destination.addEventListener('click', () => moveControls.get(activeMoveKey)?.chooseTarget(key));
+  moveTargets.set(key, {button:destination, field, card, label:`${DAYS[sourceDay]}, ${labelText}`});
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'move-button';
   refreshDishButton(button, state.menu[key]);
-  button.title = 'Зажми блюдо и перетащи на другой день. Или нажми и выбери день кнопкой.';
-  button.hidden = !state.menu[key];
-  button.setAttribute('aria-label', `Перетащить блюдо: ${DAYS[sourceDay]}, ${labelText.toLowerCase()}`);
+  button.title = 'Зажми блюдо и перетащи на другое место. Или нажми и выбери место кнопкой «Сюда».';
+  button.setAttribute('aria-label', `Перетащить блюдо: ${DAYS[sourceDay]}, ${labelText}`);
   button.setAttribute('aria-expanded', 'false');
   const panel = document.createElement('div');
   panel.id = `move-panel-${key}`;
@@ -727,43 +752,54 @@ function addMoveControls(field, key, sourceDay, category, labelText) {
   actions.className = 'move-actions';
   actions.append(replace, confirm, cancel);
   panel.append(preview, actions);
-  field.append(button, panel);
-  moveControls.set(key, {button, panel, chooseDay, startMove});
+  field.append(destination, button, panel);
+  moveControls.set(key, {button, panel, chooseTarget, startMove});
   let expected = null;
 
-  function chooseDay(day) {
-    if (activeMoveKey !== key) return;
-    const next = createMovedMenu(state.menu, key, day);
-    if (!next) return;
-    const targetKey = `${day}-${category}`;
-    expected = {sourceId:state.menu[key], targetId:state.menu[targetKey], targetKey, day};
+  function chooseTarget(targetKey) {
+    if (activeMoveKey !== key || !moveTargets.has(targetKey) ||
+        !createMovedMenu(state.menu, key, targetKey, 'replace')) return;
+    expected = {sourceId:state.menu[key], targetId:state.menu[targetKey], targetKey};
     if (!expected.targetId) {
       finishMove();
       return;
     }
-    preview.textContent = `${DAYS[sourceDay]}: «${recipeById.get(expected.sourceId).name}». ${DAYS[day]}: «${recipeById.get(expected.targetId).name}». Выбери: заменить блюдо в целевом дне или обменять блюда местами. При замене исходное место очистится, прежнее блюдо целевого дня уйдёт из меню, закупка пересчитается.`;
+    const canSwap = Boolean(createMovedMenu(state.menu, key, targetKey));
+    preview.textContent = `${moveTargets.get(key).label}: «${recipeById.get(expected.sourceId).name}». ${moveTargets.get(targetKey).label}: «${recipeById.get(expected.targetId).name}». ` +
+      (canSwap ? 'Выбери замену или обмен. ' : 'Обмен недоступен: встречное блюдо не подходит категории исходного места. ') +
+      'При замене исходное место очистится, прежнее блюдо целевого места уйдёт из меню, закупка пересчитается.';
     panel.hidden = false;
-    confirm.hidden = false;
+    confirm.hidden = !canSwap;
     replace.hidden = false;
     button.setAttribute('aria-expanded', 'true');
-    confirm.focus();
+    (canSwap ? confirm : replace).focus();
   }
 
   function finishMove(mode = 'swap') {
     if (activeMoveKey !== key || !expected) return;
     if (state.menu[key] !== expected.sourceId || state.menu[expected.targetKey] !== expected.targetId) {
-      chooseDay(expected.day);
+      chooseTarget(expected.targetKey);
       return;
     }
-    const next = createMovedMenu(state.menu, key, expected.day, mode);
+    const next = createMovedMenu(state.menu, key, expected.targetKey, mode);
     if (!next) return;
     const nextPortions = createMovedPortions(state.portions, key, expected.targetKey, Boolean(expected.targetId), mode);
+    if (!shoppingIsSafe(next, nextPortions)) {
+      preview.textContent = 'Общий вес продуктов слишком велик. Уменьши порции или выбери другой рецепт.';
+      panel.hidden = false;
+      return;
+    }
     state.menu = next;
     state.portions = nextPortions;
     const saved = saveState();
     const replaced = Boolean(expected.targetId) && mode === 'replace';
-    const text = replaced ? `Блюдо заменено: ${DAYS[sourceDay]} → ${DAYS[expected.day]}. Исходное место очищено.` : expected.targetId ? `Блюда поменялись местами: ${DAYS[sourceDay]} ↔ ${DAYS[expected.day]}.` : `Блюдо перенесено: ${DAYS[sourceDay]} → ${DAYS[expected.day]}.`;
+    const sourceLabel = moveTargets.get(key).label;
+    const targetLabel = moveTargets.get(expected.targetKey).label;
+    const text = replaced ? `Блюдо заменено: ${sourceLabel} → ${targetLabel}. Исходное место очищено.` : expected.targetId ? `Блюда поменялись местами: ${sourceLabel} ↔ ${targetLabel}.` : `Блюдо перенесено: ${sourceLabel} → ${targetLabel}.`;
     const targetKey = expected.targetKey;
+    closeMovePanels();
+    const targetSection = document.getElementById(targetKey)?.closest('.meal-section');
+    if (targetSection) targetSection.open = true;
     buildWeek();
     renderShopping();
     const feedback = document.querySelector('#menu-feedback');
@@ -774,18 +810,26 @@ function addMoveControls(field, key, sourceDay, category, labelText) {
 
   function startMove(dragging = false) {
     closeMovePanels();
+    if (!state.menu[key]) return;
     activeMoveKey = key;
     expected = null;
     confirm.hidden = true;
     replace.hidden = true;
-    preview.textContent = 'Нажми на нужный день. Если место занято, выбери замену или обмен.';
+    preview.textContent = 'Выбери место кнопкой «Сюда». Если оно занято, появятся замена и доступный обмен.';
     panel.hidden = dragging;
     button.setAttribute('aria-expanded', String(!dragging));
-    for (const [day, target] of moveTargets) {
-      target.button.hidden = dragging || day === sourceDay;
-      target.title.hidden = !dragging && day !== sourceDay;
-      target.card.classList.add(day === sourceDay ? 'move-source' : 'move-destination');
+    for (const [targetKey, target] of moveTargets) {
+      const available = Boolean(createMovedMenu(state.menu, key, targetKey, 'replace'));
+      target.button.hidden = dragging || !available;
+      target.field.classList.toggle('move-source', targetKey === key);
+      target.field.classList.toggle('move-destination', available);
     }
+    document.querySelectorAll('.meal-section').forEach(section => {
+      if (!dragging && !section.open) {
+        section.dataset.moveOpened = 'true';
+        section.open = true;
+      }
+    });
   }
   button.addEventListener('click', () => {
     if (Date.now() < ignoreMoveClickUntil) return;
@@ -796,7 +840,7 @@ function addMoveControls(field, key, sourceDay, category, labelText) {
     if (!event.isPrimary || event.button !== 0) return;
     closeMovePanels();
     dishDrag = {key, pointerId:event.pointerId, button, x:event.clientX, y:event.clientY,
-      startX:event.clientX, startY:event.clientY, started:false, day:null, frame:null};
+      startX:event.clientX, startY:event.clientY, started:false, targetKey:null, frame:null};
   });
   button.addEventListener('dragstart', event => event.preventDefault());
   cancel.addEventListener('click', () => {
@@ -820,16 +864,26 @@ function stopDishDrag() {
   if (drag.frame !== null) cancelAnimationFrame(drag.frame);
   if (drag.button.hasPointerCapture(drag.pointerId)) drag.button.releasePointerCapture(drag.pointerId);
   drag.button.classList.remove('dragging');
-  for (const {card} of moveTargets.values()) card.classList.remove('drag-over');
+  for (const {card, field} of moveTargets.values()) {
+    card.classList.remove('drag-over');
+    field.classList.remove('drag-over');
+  }
 }
 
 function updateDragTarget() {
   const drag = dishDrag;
   if (!drag?.started) return;
-  const card = document.elementFromPoint(drag.x, drag.y)?.closest('.day');
-  const day = card ? Number(card.dataset.day) : null;
-  drag.day = day !== null && day !== Number(drag.key.split('-')[0]) ? day : null;
-  for (const [index, target] of moveTargets) target.card.classList.toggle('drag-over', index === drag.day);
+  const element = document.elementFromPoint(drag.x, drag.y);
+  const field = element?.closest('.dish-field');
+  const meal = element?.closest('.meal-section')?.dataset.mealSection;
+  const card = element?.closest('.day');
+  const category = recipeById.get(state.menu[drag.key])?.category;
+  const key = field?.dataset.moveKey || (meal ? (meal.endsWith('-breakfast') ? meal : `${meal}-${category}`) : null);
+  drag.targetKey = key && moveTargets.has(key)
+    ? (createMovedMenu(state.menu, drag.key, key, 'replace') ? key : null)
+    : card ? defaultMoveTarget(drag.key, Number(card.dataset.day)) : null;
+  for (const target of moveTargets.values()) target.field.classList.remove('drag-over');
+  if (drag.targetKey) moveTargets.get(drag.targetKey).field.classList.add('drag-over');
 }
 
 function scrollWhileDragging() {
@@ -871,11 +925,11 @@ function finishDishPointer(event) {
   drag.x = event.clientX;
   drag.y = event.clientY;
   updateDragTarget();
-  const day = drag.day;
+  const targetKey = drag.targetKey;
   ignoreMoveClickUntil = Date.now() + 400;
   stopDishDrag();
-  if (day === null || event.type === 'pointercancel') closeMovePanels();
-  else moveControls.get(drag.key)?.chooseDay(day);
+  if (targetKey === null || event.type === 'pointercancel') closeMovePanels();
+  else moveControls.get(drag.key)?.chooseTarget(targetKey);
 }
 
 function shoppingHundredths(menu, people, portions) {

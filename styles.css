@@ -226,3 +226,8 @@ footer { border-color: #bfa47d; }
 .snack-section > button { width: 100%; }
 .snack-row { margin-bottom: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fffaf0; }
 .snack-row > button { margin-top: 10px; }
+.dish-field.move-source { outline: 2px solid var(--green); outline-offset: 3px; }
+.dish-field.move-destination { border-radius: 8px; background: var(--tint); }
+.dish-field.drag-over { outline: 3px solid var(--orange); outline-offset: 3px; }
+.dish-field > .move-target { width: 100%; white-space: normal; }
+.dashboard .dish-field > .move-target { order: 0; }
