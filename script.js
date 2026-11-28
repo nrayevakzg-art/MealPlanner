@@ -289,7 +289,24 @@ function loadState() {
         else { damaged = true; delete menu[key]; delete portions[key]; }
       }
     }
-    if (!shoppingIsSafe(menu, portions)) { portions = {}; damaged = true; }
+    let skippedForWeight = 0;
+    if (!shoppingIsSafe(menu, portions)) {
+      const restoredTotals = {};
+      const maxHundredths = BigInt(Number.MAX_SAFE_INTEGER) * 100n;
+      for (const [key, id] of Object.entries(menu)) {
+        const addition = shoppingHundredths({[key]:id}, 100, portions);
+        if (Object.entries(addition).some(([product, grams]) => (restoredTotals[product] || 0n) + grams > maxHundredths)) {
+          delete menu[key];
+          delete portions[key];
+          skippedForWeight++;
+          continue;
+        }
+        for (const [product, grams] of Object.entries(addition)) {
+          restoredTotals[product] = (restoredTotals[product] || 0n) + grams;
+        }
+      }
+      damaged = true;
+    }
     const people = validPeople(saved.people) ? saved.people : 1;
     const totals = calculateShopping(menu, people, portions);
     const haveProducts = {};
@@ -315,7 +332,8 @@ function loadState() {
     const limitIsValid = calorieLimit === null || (Number.isInteger(calorieLimit) && calorieLimit >= 1 && calorieLimit <= 100000);
     if (!limitIsValid) damaged = true;
     state = {menuFormat:3, people, menu, portions, snackSlots, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
-    if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.');
+    if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.' +
+      (skippedForWeight ? ` Пропущено выбранных блюд из-за слишком большого общего веса: ${skippedForWeight}. Их рецепты сохранены; остальные порции не изменены.` : ''));
   } catch {
     notifyStorage('Не удалось восстановить меню. Можно составить новое; оно сохранится, если хранилище браузера доступно.');
   }
