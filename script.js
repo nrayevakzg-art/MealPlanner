@@ -471,7 +471,7 @@ function renderDayNutrition(day) {
     const current = Math.round(totals.kcal);
     const difference = state.calorieLimit - current;
     const comparison = document.createElement('p');
-    comparison.className = 'calorie-comparison';
+    comparison.className = 'font-bold text-primary';
     comparison.textContent = `Лимит ${state.calorieLimit.toLocaleString('ru-RU')} ккал. ` +
       (difference > 0 ? `Осталось ${difference.toLocaleString('ru-RU')} ккал.` : difference < 0 ? `Превышение ${(-difference).toLocaleString('ru-RU')} ккал.` : 'Лимит достигнут.');
     block.append(comparison);
@@ -500,22 +500,39 @@ function buildWeek() {
   week.replaceChildren();
   DAYS.forEach((day, index) => {
     const card = document.createElement('article');
-    card.className = `day${index >= 5 ? ' weekend' : ''}`;
+    card.className = [
+      'day relative m-0 min-w-0 rounded-large border border-solid border-outline/60 p-[23px] shadow-level-1',
+      '[@media(max-width:520px)]:p-[21px] group-[.dashboard]/week:[@media(max-width:520px)]:p-[19px]',
+      'group-[:not(.dashboard)]/week:[@media(min-width:1100px)]:last:col-span-2',
+      '[@media(min-width:1100px)]:[&:last-child_.day-fields]:grid-cols-[1fr_1fr]',
+      '[@media(min-width:1100px)]:[&:last-child_.day-fields]:gap-x-[18px] [@media(min-width:1100px)]:[&:last-child_.day-fields]:gap-y-0',
+      '[&.drag-over]:bg-primary-container [&.drag-over]:outline-3 [&.drag-over]:outline-offset-2 [&.drag-over]:outline-primary',
+      index >= 5 ? 'weekend bg-surface-container' : 'bg-surface',
+    ].join(' ');
     card.dataset.day = String(index);
     const heading = document.createElement('div');
-    heading.className = 'day-heading';
+    heading.className = 'day-heading mb-[13px] flex items-center justify-between border-0 border-b border-solid border-outline/55 pb-[13px] group-[.dashboard]/week:mb-2';
     const title = document.createElement('h3');
+    title.className = 'm-0 font-editorial text-[21px] leading-[1.2] font-bold [@media(520px<width<=1099px)]:text-[19px] [@media(max-width:520px)]:text-[22px]';
     title.id = `day-${index}`;
     title.textContent = day;
     card.setAttribute('aria-labelledby', title.id);
     const number = document.createElement('span');
-    number.className = 'day-number';
+    number.className = 'font-editorial text-[28px] text-primary italic';
     number.textContent = String(index + 1).padStart(2, '0');
     number.setAttribute('aria-hidden', 'true');
     heading.append(title, number);
     const renderField = (container, key, mealLabel, category, labelText, legacy = false) => {
       const field = document.createElement('div');
-      field.className = 'dish-field';
+      field.className = [
+        'dish-field mt-[15px]',
+        'group-[.dashboard]/week:mt-3 group-[.dashboard]/week:flex group-[.dashboard]/week:min-w-0',
+        'group-[.dashboard]/week:flex-col group-[.dashboard]/week:rounded-medium group-[.dashboard]/week:border',
+        'group-[.dashboard]/week:border-solid group-[.dashboard]/week:border-outline group-[.dashboard]/week:bg-surface',
+        'group-[.dashboard]/week:p-3 group-[.dashboard]/week:[@media(max-width:520px)]:mt-0',
+        'group-[.dashboard]/week:has-[.move-button[hidden]]:border-dashed',
+        'group-[.dashboard]/week:has-[.move-button[hidden]]:bg-surface-container',
+      ].join(' ');
       field.dataset.moveKey = key;
       const label = document.createElement('label');
       label.htmlFor = key;
@@ -628,7 +645,7 @@ function buildWeek() {
       portionControls.append(portionText, minus, plus, reset);
       field.append(portionControls);
       const dishNutrition = document.createElement('p');
-      dishNutrition.className = 'dish-nutrition';
+      dishNutrition.className = 'dish-nutrition m-0 mt-2 text-[12px] leading-[1.5] wrap-anywhere text-on-surface-variant group-[.dashboard]/week:order-5';
       dishNutrition.id = `nutrition-dish-${key}`;
       field.append(dishNutrition);
       refreshPortion();
@@ -639,17 +656,23 @@ function buildWeek() {
       if (!mealId && !state.menu[key]) return;
       renderField(container, key, mealLabel, category, mealId ? labelText : `Дополнительное блюдо: ${labelText.toLowerCase()}`, !mealId);
     });
+    const mealNutritionClasses = 'meal-nutrition mt-3 rounded-medium bg-primary-container p-[10px] text-[12px] leading-[1.5] wrap-anywhere text-on-primary-container [&>p]:m-0 [&>p]:mt-[6px]';
     const mealSections = document.createElement('div');
-    mealSections.className = 'meal-sections';
+    mealSections.className = 'mt-3 grid gap-2';
     MEAL_TIMES.forEach(([mealId, mealLabel]) => {
       const section = document.createElement('details');
-      section.className = 'meal-section';
+      section.className = 'meal-section min-w-0 rounded-medium border border-solid border-outline bg-surface-container px-[10px] open:pb-3';
       section.dataset.mealSection = `${index}-${mealId}`;
       section.open = openMeals.has(section.dataset.mealSection);
       const summary = document.createElement('summary');
+      summary.className = "flex min-h-11 cursor-pointer items-center font-bold before:mr-2 before:content-['+'] [details[open]>&]:before:content-['−']";
       summary.textContent = mealLabel;
       const mealFields = document.createElement('div');
-      mealFields.className = 'day-fields meal-fields';
+      mealFields.className = [
+        'day-fields grid grid-cols-[1fr] gap-0',
+        'group-[.dashboard]/week:[@media(width>520px)]:grid-cols-2 group-[.dashboard]/week:[@media(width>520px)]:gap-4',
+        'group-[.dashboard]/week:[@media(max-width:520px)]:gap-3',
+      ].join(' ');
       if (mealId === 'breakfast') {
         renderField(mealFields, `${index}-breakfast`, mealLabel, null, 'Блюдо');
         Object.keys(state.menu).filter(key => new RegExp(`^${index}-breakfast-extra-[1-9]\\d*$`).test(key)).forEach(key => {
@@ -658,7 +681,7 @@ function buildWeek() {
       } else renderFields(mealFields, mealId, mealLabel);
       if (mealId === 'lunch') renderFields(mealFields, '', 'обед, дополнительное блюдо');
       const mealNutrition = document.createElement('div');
-      mealNutrition.className = 'meal-nutrition';
+      mealNutrition.className = mealNutritionClasses;
       mealNutrition.id = `nutrition-meal-${index}-${mealId}`;
       mealNutrition.hidden = true;
       mealNutrition.setAttribute('aria-live', 'polite');
@@ -666,7 +689,7 @@ function buildWeek() {
       mealSections.append(section);
     });
     const snackSection = document.createElement('div');
-    snackSection.className = 'snack-section';
+    snackSection.className = 'mt-3 [&>button]:w-full';
     const snackList = document.createElement('div');
     snackList.className = 'snack-list';
     const addSnack = document.createElement('button');
@@ -678,7 +701,7 @@ function buildWeek() {
     function addSnackRow(id) {
       const key = `${index}-snack-${id}`;
       const row = document.createElement('div');
-      row.className = 'snack-row';
+      row.className = 'mb-[10px] rounded-medium border border-solid border-outline bg-surface-container p-[10px] [&>button]:mt-[10px]';
       renderField(row, key, `перекус ${id}`, null, 'Перекус');
       const remove = document.createElement('button');
       remove.type = 'button'; remove.className = 'button-secondary';
@@ -693,7 +716,7 @@ function buildWeek() {
         row.remove(); updateSnackButton(); saveState(); renderShopping(); renderDayNutrition(index); addSnack.focus();
       });
       const snackNutrition = document.createElement('div');
-      snackNutrition.className = 'meal-nutrition';
+      snackNutrition.className = mealNutritionClasses;
       snackNutrition.id = `nutrition-meal-${index}-snack-${id}`;
       snackNutrition.hidden = true;
       snackNutrition.setAttribute('aria-live', 'polite');
@@ -711,7 +734,7 @@ function buildWeek() {
     updateSnackButton();
     snackSection.append(snackList, addSnack);
     const nutrition = document.createElement('div');
-    nutrition.className = 'day-nutrition';
+    nutrition.className = 'day-nutrition mt-[18px] rounded-medium bg-primary-container p-3 text-[13px] leading-[1.5] wrap-anywhere text-on-primary-container [&>p]:m-0 [&>p]:mt-[6px]';
     nutrition.id = `nutrition-day-${index}`;
     nutrition.setAttribute('aria-live', 'polite');
     card.append(heading, mealSections, snackSection, nutrition);
@@ -1053,12 +1076,13 @@ function updateShoppingCount(totals) {
 
 function showEmpty(message) {
   const box = document.createElement('div');
-  box.className = 'empty-state';
+  box.className = 'empty-state rounded-large border border-dashed border-outline bg-surface-container px-6 py-[38px] text-center [@media(max-width:520px)]:px-[18px] [@media(max-width:520px)]:py-[30px]';
   const icon = document.createElement('span');
-  icon.className = 'empty-icon';
+  icon.className = 'mx-auto mb-[14px] block text-[28px] text-primary';
   icon.textContent = '◇';
   icon.setAttribute('aria-hidden', 'true');
   const text = document.createElement('p');
+  text.className = 'm-0 text-body leading-[1.6]';
   text.textContent = message;
   box.append(icon, text);
   shoppingList.append(box);
@@ -1084,32 +1108,36 @@ function renderShopping() {
     return;
   }
   const grid = document.createElement('div');
-  grid.className = 'shopping-grid';
+  grid.className = 'shopping-grid grid grid-cols-2 gap-[18px] [@media(max-width:520px)]:grid-cols-1';
   GROUP_ORDER.forEach(groupIndex => {
     const group = GROUPS[groupIndex];
     const entries = Object.entries(totals).filter(([id]) => PRODUCTS[id][1] === groupIndex).sort(([a], [b]) => PRODUCTS[a][0].localeCompare(PRODUCTS[b][0], 'ru'));
     if (!entries.length) return;
     const section = document.createElement('section');
-    section.className = 'product-group';
+    section.className = 'product-group rounded-large border border-solid border-outline bg-surface p-[22px] shadow-level-1';
     const title = document.createElement('h3');
+    title.className = 'm-0 mb-[15px] font-editorial text-[22px] font-bold';
     title.textContent = group;
     const list = document.createElement('ul');
+    list.className = 'm-0 list-none p-0';
     entries.forEach(([id, grams]) => {
       const item = document.createElement('li');
+      item.className = 'group/item flex items-center justify-between gap-[14px] border-0 border-t border-solid border-outline/45 py-3 text-[14px] leading-[1.5]';
       item.dataset.product = id;
       const label = document.createElement('label');
-      label.className = 'product-check';
+      label.className = 'product-check flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-[10px]';
       const checkbox = document.createElement('input');
+      checkbox.className = 'm-0 size-5 min-h-5! flex-[0_0_20px] cursor-pointer accent-primary';
       checkbox.type = 'checkbox';
       checkbox.checked = state.haveProducts[id] === grams;
       checkbox.setAttribute('aria-label', `Уже есть: ${PRODUCTS[id][0]}`);
       const copy = document.createElement('span');
-      copy.className = 'product-copy';
+      copy.className = 'min-w-0 wrap-anywhere';
       const name = document.createElement('span');
-      name.className = 'product-name';
+      name.className = 'product-name block group-[.product-have]/item:text-on-surface-variant group-[.product-have]/item:line-through';
       name.textContent = PRODUCTS[id][0];
       const status = document.createElement('span');
-      status.className = 'product-have-status';
+      status.className = 'product-have-status block text-[12px] text-primary';
       status.textContent = 'Уже есть';
       status.hidden = !checkbox.checked;
       copy.append(name, status);
@@ -1128,7 +1156,7 @@ function renderShopping() {
         updateShoppingCount(calculateShopping(state.menu, state.people));
       });
       const weight = document.createElement('span');
-      weight.className = 'product-weight';
+      weight.className = 'product-weight font-bold whitespace-nowrap tabular-nums';
       weight.textContent = `${grams.toLocaleString('ru-RU')} г`;
       item.append(label, weight);
       list.append(item);
@@ -1625,18 +1653,19 @@ function renderCustomRecipes() {
   list.replaceChildren();
   if (!state.customRecipes.length) {
     const empty = document.createElement('p');
-    empty.className = 'no-custom-recipes';
+    empty.className = 'col-span-full m-0 text-[13px] leading-[1.6] text-on-surface-variant';
     empty.textContent = 'Здесь будут твои рецепты. Пока можно выбрать блюда из готового набора ниже.';
     list.append(empty);
     return;
   }
   state.customRecipes.forEach(recipe => {
     const card = document.createElement('article');
-    card.className = 'custom-recipe-card';
+    card.className = 'custom-recipe-card min-w-0 rounded-large border border-solid border-outline bg-surface p-5 wrap-anywhere shadow-level-1 [&>p]:mt-2 [&>p]:mx-0 [&>p]:mb-0 [&>p]:text-[13px] [&>p]:leading-[1.7]';
     const title = document.createElement('h3');
+    title.className = 'm-0 mb-2 text-[17px]';
     title.textContent = recipe.name;
     const meta = document.createElement('p');
-    meta.className = 'recipe-meta';
+    meta.className = 'text-on-surface-variant';
     meta.textContent = `${CATEGORIES.find(([id]) => id === recipe.category)[1]} · на 1 порцию`;
     const ingredients = document.createElement('p');
     ingredients.textContent = Object.entries(recipe.ingredients).map(([id, grams]) => `${PRODUCTS[id][0]} — ${grams.toLocaleString('ru-RU')} г`).join('; ') + '.';
