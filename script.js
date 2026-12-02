@@ -535,9 +535,17 @@ function buildWeek() {
       ].join(' ');
       field.dataset.moveKey = key;
       const label = document.createElement('label');
+      label.className = 'mb-[6px] block text-label font-bold tracking-[.8px] text-on-surface-variant uppercase group-[.dashboard]/week:mb-[10px]';
       label.htmlFor = key;
       label.textContent = labelText;
       const select = document.createElement('select');
+      select.className = [
+        'block h-11 min-h-11 cursor-pointer rounded-small border border-solid border-outline bg-surface',
+        'w-full min-w-0 py-2 pr-[25px] pl-[10px] font-ui text-[13px] text-ellipsis text-on-surface',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&.chosen]:border-primary [&.chosen]:bg-primary-container [&.chosen]:text-on-primary-container',
+        'group-[.dashboard]/week:order-2 group-[.dashboard]/week:mt-auto',
+        'group-[.dashboard]/week:[@media(max-width:520px)]:text-[14px]',
+      ].join(' ');
       select.id = key;
       select.setAttribute('aria-label', `${day}, ${mealLabel}: ${labelText.toLowerCase()}`);
       select.add(new Option('Не выбрано', ''));
@@ -605,9 +613,9 @@ function buildWeek() {
       addMoveControls(field, key, index, `${mealLabel}: ${labelText}`, card);
       const dishPreview = moveControls.get(key).button;
       const portionControls = document.createElement('div');
-      portionControls.className = 'portion-controls';
+      portionControls.className = 'portion-controls mt-[10px] flex flex-wrap items-center gap-[6px] group-[.dashboard]/week:order-4';
       const portionText = document.createElement('span');
-      portionText.className = 'portion-label';
+      portionText.className = 'portion-label w-full text-[12px] text-on-surface-variant';
       portionText.setAttribute('aria-live', 'polite');
       const minus = document.createElement('button');
       const plus = document.createElement('button');
@@ -1127,7 +1135,7 @@ function renderShopping() {
       const label = document.createElement('label');
       label.className = 'product-check flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-[10px]';
       const checkbox = document.createElement('input');
-      checkbox.className = 'm-0 size-5 min-h-5! flex-[0_0_20px] cursor-pointer accent-primary';
+      checkbox.className = 'm-0 size-5 flex-[0_0_20px] cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
       checkbox.type = 'checkbox';
       checkbox.checked = state.haveProducts[id] === grams;
       checkbox.setAttribute('aria-label', `Уже есть: ${PRODUCTS[id][0]}`);
@@ -1426,13 +1434,19 @@ function prepareCustomRecipe(name, category, rows) {
 function createSnackEditor(key) {
   const editor = document.createElement('dialog');
   editor.id = `${key}-own-dialog`;
-  editor.className = 'snack-editor';
+  editor.className = [
+    'snack-editor max-h-[calc(100dvh-32px)] w-[min(440px,calc(100%-32px))] min-w-0 overflow-y-auto',
+    'rounded-large border border-solid border-outline bg-surface p-5 text-on-surface backdrop:bg-on-surface/45',
+    '[&_button]:min-h-11 [&_button]:whitespace-normal',
+  ].join(' ');
   const summary = document.createElement('h3');
+  summary.className = 'm-0 mb-3 text-[20px]';
   summary.id = `${key}-own-title`;
   summary.textContent = 'Добавить свой перекус';
   editor.setAttribute('aria-labelledby', summary.id);
   editor.addEventListener('close', () => document.getElementById(key)?.focus());
   const form = document.createElement('form');
+  form.className = 'grid min-w-0 gap-[10px] py-[10px]';
   form.noValidate = true;
   const inputs = {};
   function field(id, label, type = 'text') {
@@ -1462,7 +1476,7 @@ function createSnackEditor(key) {
   const grams = field('grams', 'Вес 1 порции, г', 'number');
   grams.min = '1'; grams.max = String(MAX_PORTION_GRAMS); grams.step = '1'; grams.inputMode = 'numeric';
   const hint = document.createElement('p');
-  hint.className = 'form-hint';
+  hint.className = 'm-0 mb-4 text-[13px] leading-[1.6] text-on-surface-variant wrap-anywhere';
   hint.textContent = 'КБЖУ на 100 г указанного веса — по желанию. Заполни все 4 значения или оставь все пустыми: используем справочник, если продукт известен. Эти значения относятся только к этому перекусу.';
   form.append(hint);
   for (const [id, label] of [['kcal','Ккал на 100 г'], ['protein','Белки, г'], ['fat','Жиры, г'], ['carbs','Углеводы, г']]) {
@@ -1472,7 +1486,7 @@ function createSnackEditor(key) {
   submit.type = 'submit'; submit.className = 'button-secondary';
   submit.textContent = 'Сохранить и выбрать';
   const error = document.createElement('p');
-  error.className = 'error'; error.setAttribute('role', 'alert'); error.hidden = true;
+  error.className = 'my-4 wrap-anywhere text-error'; error.setAttribute('role', 'alert'); error.hidden = true;
   const cancel = document.createElement('button');
   cancel.type = 'button'; cancel.className = 'button-secondary';
   cancel.textContent = 'Отмена';
@@ -1532,13 +1546,19 @@ function setFieldError(input, message) {
 
 function createRecipeField(labelText, input, wrapper) {
   const field = document.createElement('div');
-  field.className = 'recipe-field';
+  field.className = 'min-w-0';
+  input.className = [
+    'w-full min-w-0 rounded-medium border border-solid border-outline bg-surface font-ui text-on-surface min-h-[46px] p-[10px] text-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+    'placeholder:text-on-surface-variant placeholder:opacity-100 aria-invalid:border-error aria-invalid:bg-error-container aria-invalid:text-on-error-container aria-invalid:focus-visible:outline-error',
+    "enabled:has-[option:checked:not([value=''])]:bg-primary-container enabled:has-[option:checked:not([value=''])]:text-on-primary-container disabled:bg-surface-container disabled:text-on-surface-variant disabled:opacity-100",
+  ].join(' ');
   const label = document.createElement('label');
+  label.className = 'mb-[7px] block text-[13px] text-on-surface';
   label.htmlFor = input.id;
   label.textContent = labelText;
   const error = document.createElement('p');
   error.id = `${input.id}-error`;
-  error.className = 'error';
+  error.className = 'my-4 wrap-anywhere text-error in-[.custom-recipes]:m-0 in-[.custom-recipes]:mt-2 in-[.custom-recipes]:text-[13px] in-[.custom-recipes]:leading-[1.6]';
   error.hidden = true;
   input.setAttribute('aria-describedby', error.id);
   field.append(label, input, error);
@@ -1549,9 +1569,9 @@ function createRecipeField(labelText, input, wrapper) {
 function addIngredientRow() {
   const index = ++ingredientSequence;
   const row = document.createElement('div');
-  row.className = 'ingredient-row';
+  row.className = 'ingredient-row border-0 border-t border-solid border-outline/55 py-[18px]';
   const fields = document.createElement('div');
-  fields.className = 'ingredient-fields';
+  fields.className = 'grid grid-cols-[2fr_1.3fr_1fr_auto] items-start gap-3 [@media(520px<width<=900px)]:grid-cols-[1fr_1fr] [@media(max-width:520px)]:grid-cols-[1fr]';
   const name = document.createElement('input');
   name.id = `ingredient-${index}-name`;
   name.type = 'text';
