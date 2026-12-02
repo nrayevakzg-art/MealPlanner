@@ -12,24 +12,65 @@
     @import "tailwindcss/theme.css" layer(theme);
     @import "tailwindcss/utilities.css" layer(utilities);
 
-    @theme { }
+    @theme {
+      --color-primary: #7c203a;
+      --color-on-primary: #ffffff;
+      --color-primary-container: #ffd9e2;
+      --color-on-primary-container: #3d0014;
+      --color-surface: #fff8f8;
+      --color-surface-container: #f8e9ed;
+      --color-on-surface: #24191d;
+      --color-on-surface-variant: #55434a;
+      --color-outline: #7d646d;
+      --color-error: #9f2427;
+      --color-error-container: #ffdad6;
+      --color-on-error-container: #410002;
+
+      --font-ui: Arial, Helvetica, sans-serif;
+      --font-editorial: Georgia, "Times New Roman", serif;
+      --text-display: clamp(42px, 5.7vw, 72px);
+      --text-display--line-height: 1.1;
+      --text-display-mobile: clamp(43px, 10.5vw, 62px);
+      --text-display-mobile--line-height: 1.1;
+      --text-headline: 32px;
+      --text-title: 21px;
+      --text-title--line-height: 1.45;
+      --text-body: 15px;
+      --text-label: 11px;
+
+      --radius-small: 4px;
+      --radius-medium: 8px;
+      --radius-large: 12px;
+      --radius-extra-large: 16px;
+      --radius-full-card: 28px;
+
+      --shadow-level-0: 0 0 0 0 #0000;
+      --shadow-level-1: 0 1px 2px #0000004d, 0 1px 3px 1px #00000026;
+      --shadow-level-2: 0 1px 2px #0000004d, 0 2px 6px 2px #00000026;
+      --shadow-level-3: 0 1px 3px #0000004d, 0 4px 8px 3px #00000026;
+      --shadow-level-4: 0 2px 3px #0000004d, 0 6px 10px 4px #00000026;
+      --shadow-level-5: 0 4px 4px #0000004d, 0 8px 12px 6px #00000026;
+    }
   </style>
   <script src="data/nutrition.js" defer></script>
   <script src="script.js" defer></script>
   <script src="nutrition-ui.js" defer></script>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#">меню<span>дома</span><span class="brand-dot" aria-hidden="true">●</span></a><span class="top-note">Меньше забот. Больше времени вместе.</span></header>
+  <header class="m-auto flex min-h-[90px] max-w-[1240px] items-center justify-between border-0 border-b border-solid border-outline bg-surface px-10 py-6 [@media(520px<width<=800px)]:px-6 [@media(max-width:520px)]:min-h-[74px] [@media(max-width:520px)]:px-[18px] [@media(max-width:520px)]:py-4">
+    <a class="font-ui text-[26px] font-extrabold tracking-[-1.1px] text-primary no-underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary [@media(max-width:520px)]:text-[24px]" href="#">меню<span class="font-normal">дома</span><span class="ml-[5px] text-body" aria-hidden="true">●</span></a>
+    <span class="font-editorial text-body text-on-surface-variant italic [@media(max-width:800px)]:hidden">Меньше забот. Больше времени вместе.</span>
+  </header>
   <main>
-    <section class="intro" aria-labelledby="title">
-      <div class="intro-copy">
-      <p class="eyebrow">ДОМАШНЯЯ КУХНЯ · ПЛАН НА НЕДЕЛЮ</p>
-      <h1 id="title">Меню на <em>неделю</em></h1>
-      <p class="intro-caption">Чтобы не болела голова, что приготовить сегодня</p>
-      <p class="lead">Собери меню для всей семьи.<br>А мы посчитаем, сколько продуктов купить.</p>
+    <section class="grid grid-cols-[1.2fr_1fr] items-center gap-[25px] pt-12 pb-[42px] [@media(600px<width<=800px)]:grid-cols-[1.15fr_1fr] [@media(600px<width<=800px)]:gap-[18px] [@media(600px<width<=800px)]:pt-[35px] [@media(max-width:600px)]:grid-cols-[1fr] [@media(max-width:600px)]:gap-6 [@media(max-width:600px)]:pt-8" aria-labelledby="title">
+      <div class="relative z-1">
+        <p class="m-0 mb-[15px] text-label font-bold tracking-[2.5px] text-primary">ДОМАШНЯЯ КУХНЯ · ПЛАН НА НЕДЕЛЮ</p>
+        <h1 id="title" class="m-0 mb-4 border-0 border-b-2 border-solid border-primary pb-5 font-editorial text-display font-bold tracking-[-2.5px] text-on-surface [@media(max-width:600px)]:mb-[13px] [@media(max-width:600px)]:pb-4 [@media(max-width:600px)]:text-display-mobile [@media(max-width:600px)]:tracking-[-1.5px]">Меню на <em class="block font-normal text-primary [@media(max-width:600px)]:inline">неделю</em></h1>
+        <p class="m-0 mb-5 max-w-[430px] font-editorial text-title text-primary italic [@media(600px<width<=800px)]:text-[18px] [@media(max-width:600px)]:max-w-[340px] [@media(max-width:600px)]:text-[20px]">Чтобы не болела голова, что приготовить сегодня</p>
+        <p class="m-0 text-body leading-[1.6] text-on-surface-variant">Собери меню для всей семьи.<br>А мы посчитаем, сколько продуктов купить.</p>
       </div>
-      <div class="intro-photo">
-        <img src="images/home-cooking.jpg" alt="Приготовление овощей на сковороде на домашней кухне" width="1024" height="1536" fetchpriority="high">
+      <div class="h-[440px] min-w-0 overflow-hidden rounded-extra-large border-[6px] border-solid border-surface shadow-level-2 [@media(600px<width<=800px)]:h-[350px] [@media(max-width:600px)]:aspect-4/3 [@media(max-width:600px)]:h-auto">
+        <img class="block h-full w-full object-cover object-[center_60%] [@media(max-width:600px)]:object-[center_65%]" src="images/home-cooking.jpg" alt="Приготовление овощей на сковороде на домашней кухне" width="1024" height="1536" fetchpriority="high">
       </div>
     </section>
     <div id="storage-message" class="notice" role="status" hidden></div>
