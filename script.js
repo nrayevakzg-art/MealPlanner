@@ -360,6 +360,10 @@ function saveState() {
   }
 }
 
+const BUTTON_BASE = 'min-h-11 rounded-medium border border-solid font-ui text-[14px] leading-[1.4] enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:border-outline disabled:bg-surface-container disabled:text-on-surface-variant';
+const PRIMARY_BUTTON = `${BUTTON_BASE} px-[15px] py-[10px] border-primary bg-primary text-on-primary enabled:hover:bg-on-primary-container enabled:active:bg-primary enabled:active:shadow-level-1`;
+const OUTLINED_BUTTON = `${BUTTON_BASE} px-[15px] py-[10px] border-outline bg-surface text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container`;
+
 function applyMenuView() {
   document.querySelector('#week').classList.toggle('dashboard', state.menuView === 'dashboard');
   document.querySelectorAll('[data-menu-view]').forEach(button => {
@@ -373,7 +377,7 @@ function refreshDishButton(button, recipeId) {
   button.hidden = !recipe;
   if (!recipe) return;
   const image = document.createElement('img');
-  image.className = 'dish-image';
+  image.className = 'pointer-events-none mx-auto mt-2 hidden h-[60px] w-24 max-w-full object-contain group-[.dashboard]/week:block';
   const categoryImages = {first:'vegetable-soup', main:'chicken-potato', salad:'fresh-salad', dessert:'curd-bake'};
   const imageId = recipe.id.startsWith('user-') || recipe.id.startsWith('new-') ? categoryImages[recipe.category] : recipe.id;
   image.src = `images/dishes/${imageId}.svg`;
@@ -382,7 +386,7 @@ function refreshDishButton(button, recipeId) {
   image.height = 300;
   image.draggable = false;
   const name = document.createElement('span');
-  name.className = 'dish-name';
+  name.className = 'group-[.dashboard]/week:block group-[.dashboard]/week:p-3 group-[.dashboard]/week:font-bold group-[.dashboard]/week:leading-[1.45]';
   name.textContent = recipe.name;
   button.append(image, name);
 }
@@ -526,6 +530,10 @@ function buildWeek() {
       const field = document.createElement('div');
       field.className = [
         'dish-field mt-[15px]',
+        '[&.move-source]:border-primary [&.move-source]:outline-2 [&.move-source]:outline-offset-3 [&.move-source]:outline-primary',
+        '[&.move-destination]:rounded-medium [&.move-destination]:border-primary [&.move-destination]:bg-primary-container',
+        '[&.drag-over]:outline-3 [&.drag-over]:outline-offset-3 [&.drag-over]:outline-primary',
+        'group-[.dashboard]/week:[&.move-destination]:border-primary group-[.dashboard]/week:[&.move-destination]:bg-primary-container',
         'group-[.dashboard]/week:mt-3 group-[.dashboard]/week:flex group-[.dashboard]/week:min-w-0',
         'group-[.dashboard]/week:flex-col group-[.dashboard]/week:rounded-medium group-[.dashboard]/week:border',
         'group-[.dashboard]/week:border-solid group-[.dashboard]/week:border-outline group-[.dashboard]/week:bg-surface',
@@ -620,7 +628,10 @@ function buildWeek() {
       const minus = document.createElement('button');
       const plus = document.createElement('button');
       const reset = document.createElement('button');
-      for (const button of [minus, plus, reset]) button.type = 'button';
+      for (const button of [minus, plus, reset]) {
+        button.type = 'button';
+        button.className = `${BUTTON_BASE} border-outline bg-surface text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container min-w-11 px-[10px] py-[6px]`;
+      }
       minus.textContent = '−'; plus.textContent = '+'; reset.textContent = '100%';
       minus.setAttribute('aria-label', `Уменьшить порцию: ${day}, ${labelText}`);
       plus.setAttribute('aria-label', `Увеличить порцию: ${day}, ${labelText}`);
@@ -673,7 +684,7 @@ function buildWeek() {
       section.dataset.mealSection = `${index}-${mealId}`;
       section.open = openMeals.has(section.dataset.mealSection);
       const summary = document.createElement('summary');
-      summary.className = "flex min-h-11 cursor-pointer items-center font-bold before:mr-2 before:content-['+'] [details[open]>&]:before:content-['−']";
+      summary.className = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary flex min-h-11 cursor-pointer items-center font-bold before:mr-2 before:content-['+'] [details[open]>&]:before:content-['−']";
       summary.textContent = mealLabel;
       const mealFields = document.createElement('div');
       mealFields.className = [
@@ -702,7 +713,7 @@ function buildWeek() {
     snackList.className = 'snack-list';
     const addSnack = document.createElement('button');
     addSnack.type = 'button';
-    addSnack.className = 'button-secondary';
+    addSnack.className = OUTLINED_BUTTON;
     addSnack.textContent = '+ Добавить перекус';
     addSnack.setAttribute('aria-label', `${day}: добавить перекус`);
     function updateSnackButton() { addSnack.disabled = (state.snackSlots[index] || []).length >= 20; }
@@ -712,7 +723,7 @@ function buildWeek() {
       row.className = 'mb-[10px] rounded-medium border border-solid border-outline bg-surface-container p-[10px] [&>button]:mt-[10px]';
       renderField(row, key, `перекус ${id}`, null, 'Перекус');
       const remove = document.createElement('button');
-      remove.type = 'button'; remove.className = 'button-secondary';
+      remove.type = 'button'; remove.className = OUTLINED_BUTTON;
       remove.textContent = 'Убрать перекус';
       remove.setAttribute('aria-label', `${day}: убрать перекус ${id}`);
       remove.addEventListener('click', () => {
@@ -820,7 +831,7 @@ function defaultMoveTarget(sourceKey, day) {
 function addMoveControls(field, key, sourceDay, labelText, card) {
   const destination = document.createElement('button');
   destination.type = 'button';
-  destination.className = 'move-target';
+  destination.className = `${BUTTON_BASE} border-outline bg-surface text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container w-full min-w-0 max-w-full p-2 text-left font-bold whitespace-normal wrap-anywhere group-[.dashboard]/week:order-0`;
   destination.textContent = `Сюда: ${labelText}`;
   destination.setAttribute('aria-label', `Перенести сюда: ${DAYS[sourceDay]}, ${labelText}`);
   destination.hidden = true;
@@ -828,33 +839,43 @@ function addMoveControls(field, key, sourceDay, labelText, card) {
   moveTargets.set(key, {button:destination, field, card, label:`${DAYS[sourceDay]}, ${labelText}`});
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'move-button';
+  button.className = [
+    OUTLINED_BUTTON,
+    "move-button mt-2 w-full touch-none select-none text-left whitespace-normal wrap-anywhere enabled:[&.move-button]:cursor-grab before:content-['⠿_']",
+    '[&.dragging]:opacity-60 enabled:[&.move-button.dragging]:cursor-grabbing',
+    'group-[.dashboard]/week:order-1 group-[.dashboard]/week:mt-0 group-[.dashboard]/week:mb-3',
+    'group-[.dashboard]/week:block group-[.dashboard]/week:overflow-hidden group-[.dashboard]/week:border-0 group-[.dashboard]/week:bg-primary-container',
+    'group-[.dashboard]/week:p-0 group-[.dashboard]/week:text-on-primary-container group-[.dashboard]/week:before:content-none',
+    'group-[.dashboard]/week:enabled:hover:bg-surface-container group-[.dashboard]/week:enabled:active:bg-primary-container',
+  ].join(' ');
   refreshDishButton(button, state.menu[key]);
   button.title = 'Зажми блюдо и перетащи на другое место. Или нажми и выбери место кнопкой «Сюда».';
   button.setAttribute('aria-label', `Перетащить блюдо: ${DAYS[sourceDay]}, ${labelText}`);
   button.setAttribute('aria-expanded', 'false');
   const panel = document.createElement('div');
   panel.id = `move-panel-${key}`;
-  panel.className = 'move-panel';
+  panel.className = 'mt-[10px] rounded-medium border border-solid border-outline bg-surface-container p-3 group-[.dashboard]/week:order-3';
   panel.hidden = true;
   button.setAttribute('aria-controls', panel.id);
   const preview = document.createElement('p');
-  preview.className = 'move-preview';
+  preview.className = 'my-3 text-[13px] leading-[1.6] wrap-anywhere text-on-surface';
   preview.setAttribute('role', 'status');
   const confirm = document.createElement('button');
   confirm.type = 'button';
-  confirm.className = 'button-primary';
+  confirm.className = PRIMARY_BUTTON;
   confirm.textContent = 'Обменять местами';
   confirm.hidden = true;
   const replace = document.createElement('button');
   replace.type = 'button';
+  replace.className = OUTLINED_BUTTON;
   replace.textContent = 'Заменить';
   replace.hidden = true;
   const cancel = document.createElement('button');
   cancel.type = 'button';
+  cancel.className = OUTLINED_BUTTON;
   cancel.textContent = 'Отмена';
   const actions = document.createElement('div');
-  actions.className = 'move-actions';
+  actions.className = 'flex flex-col gap-2 [&>button]:w-full [&>button]:whitespace-normal [&>button]:wrap-anywhere';
   actions.append(replace, confirm, cancel);
   panel.append(preview, actions);
   field.append(destination, button, panel);
@@ -1483,12 +1504,12 @@ function createSnackEditor(key) {
     field(id, label).inputMode = 'decimal';
   }
   const submit = document.createElement('button');
-  submit.type = 'submit'; submit.className = 'button-secondary';
+  submit.type = 'submit'; submit.className = PRIMARY_BUTTON;
   submit.textContent = 'Сохранить и выбрать';
   const error = document.createElement('p');
   error.className = 'my-4 wrap-anywhere text-error'; error.setAttribute('role', 'alert'); error.hidden = true;
   const cancel = document.createElement('button');
-  cancel.type = 'button'; cancel.className = 'button-secondary';
+  cancel.type = 'button'; cancel.className = OUTLINED_BUTTON;
   cancel.textContent = 'Отмена';
   cancel.addEventListener('click', () => editor.close());
   form.append(submit, cancel, error);
@@ -1583,7 +1604,7 @@ function addIngredientRow() {
   const nameField = createRecipeField('Продукт', name, fields);
   const productMode = document.createElement('button');
   productMode.type = 'button';
-  productMode.className = 'product-mode';
+  productMode.className = `${OUTLINED_BUTTON} mt-2 max-w-full text-left aria-pressed:bg-primary aria-pressed:text-on-primary aria-pressed:enabled:hover:bg-on-primary-container aria-pressed:enabled:active:bg-primary`;
   productMode.textContent = 'Ввести свой продукт';
   productMode.setAttribute('aria-pressed', 'false');
   let customInput = false;
@@ -1605,7 +1626,7 @@ function addIngredientRow() {
   createRecipeField('Категория закупки', group, fields);
   const nutritionButton = document.createElement('button');
   nutritionButton.type = 'button';
-  nutritionButton.className = 'product-mode ingredient-nutrition';
+  nutritionButton.className = `${OUTLINED_BUTTON} mt-[6px] block max-w-full text-left`;
   nutritionButton.textContent = 'Указать КБЖУ продукта';
   nutritionButton.hidden = true;
   nutritionButton.addEventListener('click', () => openNutritionForIngredient(name.value, group.value));
@@ -1623,7 +1644,7 @@ function addIngredientRow() {
   createRecipeField('Вес, г', grams, fields);
   const remove = document.createElement('button');
   remove.type = 'button';
-  remove.className = 'remove-ingredient';
+  remove.className = `${OUTLINED_BUTTON} mt-[22px] [@media(max-width:900px)]:justify-self-start [@media(max-width:520px)]:mt-0`;
   remove.textContent = 'Убрать';
   remove.setAttribute('aria-label', `Убрать ингредиент ${index}`);
   remove.addEventListener('click', () => {
