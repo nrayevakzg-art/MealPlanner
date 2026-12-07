@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вечер вёрстки</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-primary: #4f36ef;
+      --color-on-primary: #ffffff;
+      --color-surface: #fdfdfd;
+      --color-surface-container: #fdebdd;
+      --color-on-surface: #1d1c3e;
+      --color-on-surface-variant: #454269;
+      --color-outline: #d3d5e3;
+      --font-ui: system-ui, sans-serif;
+      --text-display: 2.5rem;
+      --text-display--line-height: 1;
+      --text-display-wide: 3.5rem;
+      --text-display-wide--line-height: 1;
+      --text-title: 1.25rem;
+      --text-title--line-height: 1.2;
+      --text-headline: 1.75rem;
+      --text-headline--line-height: 1.2;
+      --text-body: 0.875rem;
+      --text-body--line-height: 1.2;
+      --text-body-wide: 1rem;
+      --text-body-wide--line-height: 1.25;
+      --text-label: 0.9375rem;
+      --text-label--line-height: 1.2;
+      --text-label-wide: 1.125rem;
+      --text-label-wide--line-height: 1.2;
+      --radius-card-top: 1.25rem;
+      --radius-card: 2.75rem;
+      --radius-button: 0.5rem;
+    }
+  </style>
+</head>
+<body class="bg-surface-container font-ui text-on-surface">
+  <main class="grid min-h-svh place-items-center p-4 md:p-8">
+    <article aria-labelledby="event-title" class="grid w-full max-w-[236px] overflow-hidden rounded-t-card-top rounded-b-card border border-outline bg-surface md:max-w-[748px] md:grid-cols-[1fr_2fr] md:rounded-card">
+      <time datetime="2026-12-04" class="flex min-h-[106px] flex-col items-center justify-center gap-2 bg-primary px-4 py-3 text-on-primary md:gap-3">
+        <span class="text-display font-semibold md:text-display-wide">04</span>
+        <span class="text-label uppercase md:text-label-wide">декабря</span>
+      </time>
+      <div class="grid min-h-[224px] grid-rows-[1fr_auto] gap-8 px-3 pt-5 pb-6 md:min-h-[276px] md:gap-10 md:px-8 md:pt-[52px] md:pb-10">
+        <div class="px-2">
+          <h1 id="event-title" class="text-title font-semibold tracking-tight md:text-headline">Вечер вёрстки</h1>
+          <p class="mt-4 max-w-[22rem] text-body text-on-surface-variant md:mt-5 md:text-body-wide">Собираем страницы с ИИ и проверяем их на телефоне, планшете и компьютере.</p>
+        </div>
+        <button type="button" class="min-h-12 rounded-button bg-primary px-4 text-label font-semibold text-on-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary md:min-h-[52px] md:w-40 md:justify-self-start md:text-body-wide">Записаться</button>
+      </div>
+    </article>
+  </main>
+</body>
+</html>
