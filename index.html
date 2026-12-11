@@ -187,22 +187,26 @@
     </section>
     <section class="mt-12 rounded-large border border-solid border-outline bg-surface-container p-6 shadow-level-1 [@media(max-width:520px)]:p-4" aria-labelledby="feedback-title">
       <h2 id="feedback-title" class="m-0 mb-4 font-editorial text-title font-bold">Обратная связь</h2>
-      <form id="feedback-form" class="grid max-w-[560px] gap-4">
+      <form id="feedback-form" class="grid max-w-[560px] gap-4" novalidate>
         <div>
           <label class="mb-2 block text-body text-on-surface" for="feedback-name">Имя</label>
-          <input id="feedback-name" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="text" autocomplete="name">
+          <input id="feedback-name" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-error aria-invalid:focus-visible:outline-error" type="text" autocomplete="name" aria-describedby="feedback-name-error" required>
+          <p id="feedback-name-error" class="m-0 mt-2 text-body wrap-anywhere text-error" aria-live="polite" hidden></p>
         </div>
         <div>
-          <label class="mb-2 block text-body text-on-surface" for="feedback-email">E-mail</label>
-          <input id="feedback-email" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="email" autocomplete="email" pattern="[\x21-\x7E]+" title="Введи E-mail латиницей" required>
+          <label class="mb-2 block text-body text-on-surface" for="feedback-email">E-mail <span class="text-on-surface-variant">(необязательно)</span></label>
+          <input id="feedback-email" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-error aria-invalid:focus-visible:outline-error" type="text" inputmode="email" autocomplete="email" aria-describedby="feedback-email-error" aria-required="false" required>
+          <p id="feedback-email-error" class="m-0 mt-2 text-body wrap-anywhere text-error" aria-live="polite" hidden></p>
         </div>
         <div>
           <label class="mb-2 block text-body text-on-surface" for="feedback-phone">Номер</label>
-          <input id="feedback-phone" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="tel" inputmode="numeric" autocomplete="tel" pattern="[0-9]+" title="Введи номер только цифрами" required>
+          <input id="feedback-phone" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-error aria-invalid:focus-visible:outline-error" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="+7 (___) ___-__-__" aria-describedby="feedback-phone-error" required>
+          <p id="feedback-phone-error" class="m-0 mt-2 text-body wrap-anywhere text-error" aria-live="polite" hidden></p>
         </div>
         <div>
           <label class="mb-2 block text-body text-on-surface" for="feedback-message">Сообщение</label>
-          <textarea id="feedback-message" class="block min-h-11 w-full resize-y rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" rows="4"></textarea>
+          <textarea id="feedback-message" class="block min-h-11 w-full resize-y rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-error aria-invalid:focus-visible:outline-error" rows="4" aria-describedby="feedback-message-error"></textarea>
+          <p id="feedback-message-error" class="m-0 mt-2 text-body wrap-anywhere text-error" aria-live="polite" hidden></p>
         </div>
         <button class="min-h-11 cursor-pointer justify-self-start rounded-medium border border-solid border-primary bg-primary px-4 py-2 font-ui text-body text-on-primary hover:bg-on-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [@media(max-width:520px)]:w-full" type="submit">Отправить</button>
       </form>

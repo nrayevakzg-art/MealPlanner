@@ -1944,13 +1944,201 @@ addIngredientRow();
 document.querySelector('#add-ingredient').addEventListener('click', () => addIngredientRow().focus());
 document.querySelector('#recipe-form').addEventListener('submit', submitCustomRecipe);
 
-// Очищает поля обратной связи и показывает подтверждение.
-function submitFeedback(event) {
-  event.preventDefault();
-  event.currentTarget.reset();
-  document.getElementById('feedback-status').textContent = 'Спасибо, сообщение получено';
+const feedbackNameInput = document.getElementById('feedback-name');
+const feedbackEmailInput = document.getElementById('feedback-email');
+const feedbackPhoneInput = document.getElementById('feedback-phone');
+const feedbackMessageInput = document.getElementById('feedback-message');
+const feedbackStatus = document.getElementById('feedback-status');
+const feedbackPhoneCharactersError = 'Вводи только цифры.';
+const feedbackPhoneLengthError = 'Введи 10 цифр после +7.';
+let feedbackPhoneDigits = '';
+
+// Возвращает первую ошибку в имени для формы обратной связи.
+function getFeedbackNameError(value) {
+  const name = value.trim();
+  if (name === '') {
+    return 'Введи имя.';
+  } else if ([...name].length > 100) {
+    return 'Имя должно быть не длиннее 100 символов.';
+  } else if (!/^[\p{L} -]+$/u.test(name) || !/\p{L}/u.test(name)) {
+    return 'Введи имя буквами. Можно использовать пробел и дефис.';
+  }
+  return '';
 }
 
+// Возвращает ошибку в заполненном адресе электронной почты.
+function getFeedbackEmailError(value) {
+  const email = value.trim();
+  const [mailbox, domain, extra] = email.split('@');
+  const mailboxPattern = /^[a-z0-9!#$%&'*+/=?^_\x60{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_\x60{|}~-]+)*$/i;
+  const domainPattern = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
+  if (email === '') {
+    return '';
+  } else if (!domain || extra !== undefined || !mailboxPattern.test(mailbox) || !domainPattern.test(domain)) {
+    return 'Введи E-mail латиницей, без пробелов, например test@example.invalid.';
+  }
+  return '';
+}
+
+// Форматирует введённые цифры по мере заполнения поля.
+function formatFeedbackPhone(digits) {
+  if (digits === '') return '';
+
+  const areaCode = digits.slice(0, 3);
+  const firstGroup = digits.slice(3, 6);
+  const secondGroup = digits.slice(6, 8);
+  const lastGroup = digits.slice(8, 10);
+  return '+7 (' + areaCode
+    + (firstGroup ? ') ' + firstGroup : '')
+    + (secondGroup ? '-' + secondGroup : '')
+    + (lastGroup ? '-' + lastGroup : '');
+}
+
+// Читает цифры из поля и распознаёт только разделители, добавленные маской.
+function readFeedbackPhoneDigits(value) {
+  if (!/[^0-9]/.test(value)) return value;
+  const digits = value.slice(4).replace(/[^0-9]/g, '');
+  return value === formatFeedbackPhone(digits) ? digits : null;
+}
+
+// Возвращает ошибку в номере телефона.
+function getFeedbackPhoneError(value) {
+  const digits = readFeedbackPhoneDigits(value);
+  if (digits === '') {
+    return 'Введи номер телефона.';
+  } else if (digits === null) {
+    return feedbackPhoneCharactersError;
+  } else if (digits.length !== 10) {
+    return feedbackPhoneLengthError;
+  } else if (!/^[067]/.test(digits)) {
+    return 'Введи номер Казахстана. Первая цифра после +7 должна быть 0, 6 или 7.';
+  }
+  return '';
+}
+
+// Проверяет длину сообщения вместе с пробелами и переносами строк.
+function getFeedbackMessageError(value) {
+  return [...value].length > 300 ? 'Сообщение должно быть не длиннее 300 символов.' : '';
+}
+
+const feedbackFields = [
+  [feedbackNameInput, getFeedbackNameError],
+  [feedbackEmailInput, getFeedbackEmailError],
+  [feedbackPhoneInput, getFeedbackPhoneError],
+  [feedbackMessageInput, getFeedbackMessageError]
+];
+
+// Обновляет подсказку после изменения поля, в котором уже была ошибка.
+function updateFeedbackFieldError(input, validate) {
+  if (input.getAttribute('aria-invalid') === 'true') {
+    setFieldError(input, validate(input.value));
+  }
+}
+
+// Показывает подсказку после отклонённого ввода номера.
+function showFeedbackPhoneInputError(message) {
+  feedbackStatus.textContent = '';
+  setFieldError(feedbackPhoneInput, message);
+}
+
+// Находит позицию выделения в номере без кода страны и разделителей.
+function getFeedbackPhoneDigitPosition(position) {
+  const value = feedbackPhoneInput.value;
+  const prefixLength = value.startsWith('+7 (') ? 4 : 0;
+  return value.slice(prefixLength, position).replace(/[^0-9]/g, '').length;
+}
+
+// Применяет замену выбранных цифр и возвращает курсор к месту правки.
+function editFeedbackPhone(text, start, end) {
+  if (/[^0-9]/.test(text)) {
+    showFeedbackPhoneInputError(feedbackPhoneCharactersError);
+    return;
+  }
+  const currentDigits = readFeedbackPhoneDigits(feedbackPhoneInput.value) ?? feedbackPhoneDigits;
+  const digits = currentDigits.slice(0, start) + text + currentDigits.slice(end);
+  if (digits.length > 10) {
+    showFeedbackPhoneInputError(feedbackPhoneLengthError);
+    return;
+  }
+
+  feedbackPhoneDigits = digits;
+  feedbackPhoneInput.value = formatFeedbackPhone(digits);
+  const position = formatFeedbackPhone(digits.slice(0, start + text.length)).length || 4;
+  feedbackPhoneInput.setSelectionRange(position, position);
+  updateFeedbackFieldError(feedbackPhoneInput, getFeedbackPhoneError);
+}
+
+// Обрабатывает обычный ввод и удаление возле разделителей маски.
+function handleFeedbackPhoneBeforeInput(event) {
+  if (!event.cancelable) return;
+
+  const start = getFeedbackPhoneDigitPosition(feedbackPhoneInput.selectionStart);
+  const end = getFeedbackPhoneDigitPosition(feedbackPhoneInput.selectionEnd);
+  if (event.inputType.startsWith('insert') && typeof event.data === 'string') {
+    event.preventDefault();
+    editFeedbackPhone(event.data, start, end);
+  } else if (event.inputType.startsWith('delete')) {
+    event.preventDefault();
+    if (start !== end) {
+      editFeedbackPhone('', start, end);
+    } else if (event.inputType.endsWith('Backward')) {
+      editFeedbackPhone('', Math.max(0, start - 1), start);
+    } else if (event.inputType.endsWith('Forward')) {
+      editFeedbackPhone('', start, start + 1);
+    }
+  }
+}
+
+// Проверяет весь вставленный текст до изменения номера.
+function pasteFeedbackPhone(event) {
+  event.preventDefault();
+  const start = getFeedbackPhoneDigitPosition(feedbackPhoneInput.selectionStart);
+  const end = getFeedbackPhoneDigitPosition(feedbackPhoneInput.selectionEnd);
+  editFeedbackPhone(event.clipboardData.getData('text/plain'), start, end);
+}
+
+// Обрабатывает изменения номера, которые браузер применил сам.
+function handleFeedbackPhoneInput() {
+  const digits = readFeedbackPhoneDigits(feedbackPhoneInput.value);
+  if (digits === null || digits.length > 10) {
+    feedbackPhoneInput.value = formatFeedbackPhone(feedbackPhoneDigits);
+    showFeedbackPhoneInputError(digits === null ? feedbackPhoneCharactersError : feedbackPhoneLengthError);
+    return;
+  }
+  feedbackPhoneDigits = digits;
+  feedbackPhoneInput.value = formatFeedbackPhone(digits);
+  updateFeedbackFieldError(feedbackPhoneInput, getFeedbackPhoneError);
+}
+
+// Проверяет форму обратной связи перед очисткой полей и подтверждением.
+function submitFeedback(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  feedbackStatus.textContent = '';
+  let firstInvalidField = null;
+
+  for (const [input, validate] of feedbackFields) {
+    const message = validate(input.value);
+    setFieldError(input, message);
+    if (message && firstInvalidField === null) firstInvalidField = input;
+  }
+  if (firstInvalidField) {
+    firstInvalidField.focus();
+  } else {
+    form.reset();
+    feedbackPhoneDigits = '';
+    feedbackStatus.textContent = 'Спасибо, сообщение получено';
+  }
+}
+
+for (const [input, validate] of feedbackFields) {
+  if (input !== feedbackPhoneInput) {
+    input.addEventListener('input', () => updateFeedbackFieldError(input, validate));
+  }
+}
+feedbackPhoneInput.addEventListener('beforeinput', handleFeedbackPhoneBeforeInput);
+feedbackPhoneInput.addEventListener('paste', pasteFeedbackPhone);
+feedbackPhoneInput.addEventListener('input', handleFeedbackPhoneInput);
 document.getElementById('feedback-form').addEventListener("submit", submitFeedback);
 document.querySelector('#download-pdf').addEventListener('click', downloadShoppingPdf);
 document.querySelector('#share-pdf').addEventListener('click', shareShoppingPdf);
