@@ -2028,11 +2028,11 @@ const feedbackFields = [
   [feedbackMessageInput, getFeedbackMessageError]
 ];
 
-// Обновляет подсказку после изменения поля, в котором уже была ошибка.
+// Проверяет поле при редактировании и после выхода из него.
 function updateFeedbackFieldError(input, validate) {
-  if (input.getAttribute('aria-invalid') === 'true') {
-    setFieldError(input, validate(input.value));
-  }
+  const message = validate(input.value);
+  if (message) feedbackStatus.textContent = '';
+  setFieldError(input, message);
 }
 
 // Показывает подсказку после отклонённого ввода номера.
@@ -2132,6 +2132,7 @@ function submitFeedback(event) {
 }
 
 for (const [input, validate] of feedbackFields) {
+  input.addEventListener('blur', () => updateFeedbackFieldError(input, validate));
   if (input !== feedbackPhoneInput) {
     input.addEventListener('input', () => updateFeedbackFieldError(input, validate));
   }
