@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru" class="bg-surface text-on-surface">
+<html lang="ru" class="scheme-dark bg-surface hero-glow text-on-surface">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="dark">
   <title>Меню дома — план на неделю</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
@@ -13,30 +13,31 @@
     @import "tailwindcss/utilities.css" layer(utilities);
 
     @theme {
-      --color-primary: #7c203a;
-      --color-on-primary: #ffffff;
-      --color-primary-container: #ffd9e2;
-      --color-on-primary-container: #3d0014;
-      --color-surface: #fff8f8;
-      --color-surface-container: #f8e9ed;
-      --color-on-surface: #24191d;
-      --color-on-surface-variant: #55434a;
-      --color-outline: #7d646d;
-      --color-error: #9f2427;
-      --color-error-container: #ffdad6;
-      --color-on-error-container: #410002;
+      --color-primary: #e6b77b;
+      --color-on-primary: #26180d;
+      --color-primary-container: #344b3e;
+      --color-on-primary-container: #f6efe3;
+      --color-surface: #111e19;
+      --color-surface-container: #1b2d24;
+      --color-surface-container-high: #263b30;
+      --color-on-surface: #f6efe3;
+      --color-on-surface-variant: #c2d0c4;
+      --color-outline: #829b8b;
+      --color-error: #ffb4a9;
+      --color-error-container: #4e2429;
+      --color-on-error-container: #ffe3df;
 
       --font-ui: Arial, Helvetica, sans-serif;
       --font-editorial: Georgia, "Times New Roman", serif;
-      --text-display: clamp(42px, 5.7vw, 72px);
+      --text-display: clamp(44px, 5.5vw, 72px);
       --text-display--line-height: 1.1;
-      --text-display-mobile: clamp(43px, 10.5vw, 62px);
+      --text-display-mobile: clamp(36px, 11vw, 48px);
       --text-display-mobile--line-height: 1.1;
       --text-headline: 35px;
       --text-title: 21px;
       --text-title--line-height: 1.45;
       --text-body: 15px;
-      --text-label: 11px;
+      --text-label: 12px;
 
       --radius-small: 4px;
       --radius-medium: 8px;
@@ -50,6 +51,8 @@
       --shadow-level-3: 0 1px 3px #0000004d, 0 4px 8px 3px #00000026;
       --shadow-level-4: 0 2px 3px #0000004d, 0 6px 10px 4px #00000026;
       --shadow-level-5: 0 4px 4px #0000004d, 0 8px 12px 6px #00000026;
+      --shadow-button-raised: inset 0 1px 0 #ffffff24, 0 2px 0 #00000045, 0 4px 8px #00000038;
+      --shadow-button-pressed: inset 0 2px 4px #00000055, 0 1px 1px #00000026;
 
       --animate-tip-appear: tip-appear 450ms ease-out both;
 
@@ -58,37 +61,64 @@
         to { opacity: 1; transform: translateY(0); }
       }
     }
+
+    @utility hero-glow {
+      background-image: radial-gradient(ellipse 64rem 40rem at 72% 9rem, var(--color-surface-container-high), transparent);
+      background-repeat: no-repeat;
+    }
+
+    @utility button-depth {
+      &:enabled {
+        --button-highlight: 14%;
+        background-image: linear-gradient(
+          to bottom,
+          color-mix(in srgb, var(--color-on-surface) var(--button-highlight), transparent),
+          transparent 55%,
+          color-mix(in srgb, var(--color-surface) 20%, transparent)
+        );
+        box-shadow: var(--shadow-button-raised);
+      }
+
+      &:enabled:hover,
+      &:enabled:active {
+        --button-highlight: 4%;
+      }
+
+      &:enabled:active {
+        box-shadow: var(--shadow-button-pressed);
+      }
+    }
   </style>
   <script src="data/nutrition.js" defer></script>
   <script src="script.js" defer></script>
   <script src="nutrition-ui.js" defer></script>
 </head>
-<body>
-  <header class="m-auto flex min-h-[90px] max-w-[1240px] items-center justify-between border-0 border-b border-solid border-outline bg-surface px-10 py-6 [@media(520px<width<=800px)]:px-6 [@media(max-width:520px)]:min-h-[74px] [@media(max-width:520px)]:px-[18px] [@media(max-width:520px)]:py-4">
-    <a class="font-ui text-[26px] font-extrabold tracking-[-1.1px] text-primary no-underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary [@media(max-width:520px)]:text-[24px]" href="#">меню<span class="font-normal">дома</span><span class="ml-[5px] text-body" aria-hidden="true">●</span></a>
+<body class="[&_button:is(.bg-primary,.bg-surface,.bg-surface-container,[aria-pressed=true]):not(.move-button)]:button-depth">
+  <header class="m-auto flex min-h-16 max-w-[1240px] items-center justify-between border-0 border-b border-solid border-outline/50 px-4 py-2 md:min-h-[72px] md:py-3 [@media(520px<width<=800px)]:px-6 [@media(width>800px)]:px-10">
+    <a class="inline-flex min-h-11 items-center rounded-small font-editorial text-[24px] leading-none font-bold tracking-tight whitespace-nowrap text-on-surface no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary" href="#">меню<span class="font-normal italic">дома</span><span class="ml-2 text-label text-primary" aria-hidden="true">●</span></a>
     <span class="font-editorial text-body text-on-surface-variant italic [@media(max-width:800px)]:hidden">Меньше забот. Больше времени вместе.</span>
   </header>
   <main>
-    <section class="grid grid-cols-[1.2fr_1fr] items-center gap-[25px] pt-12 pb-[42px] [@media(600px<width<=800px)]:grid-cols-[1.15fr_1fr] [@media(600px<width<=800px)]:gap-[18px] [@media(600px<width<=800px)]:pt-[35px] [@media(max-width:600px)]:grid-cols-[1fr] [@media(max-width:600px)]:gap-6 [@media(max-width:600px)]:pt-8" aria-labelledby="title">
-      <div class="relative z-1">
-        <p class="m-0 mb-[15px] text-label font-bold tracking-[2.5px] text-primary">ДОМАШНЯЯ КУХНЯ · ПЛАН НА НЕДЕЛЮ</p>
-        <h1 id="title" class="m-0 mb-4 border-0 border-b-2 border-solid border-primary pb-5 font-editorial text-display font-bold tracking-[-2.5px] text-on-surface [@media(max-width:600px)]:mb-[13px] [@media(max-width:600px)]:pb-4 [@media(max-width:600px)]:text-display-mobile [@media(max-width:600px)]:tracking-[-1.5px]">Меню на <em class="block font-normal text-primary [@media(max-width:600px)]:inline">неделю</em></h1>
+    <section class="grid min-w-0 grid-cols-1 items-center gap-6 py-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-8 md:py-12 lg:gap-12" aria-labelledby="title">
+      <div class="min-w-0">
+        <p class="m-0 mb-4 text-label font-bold tracking-[0.14em] text-primary">ДОМАШНЯЯ КУХНЯ · ПЛАН НА НЕДЕЛЮ</p>
+        <h1 id="title" class="m-0 mb-4 font-editorial text-display-mobile font-bold tracking-tight text-on-surface after:mt-4 after:block after:h-0.5 after:w-16 after:bg-primary after:content-[''] md:text-display">Меню на <em class="block font-normal">неделю</em></h1>
         <p id="greeting" class="m-0 mb-2 font-editorial text-title font-bold text-primary"></p>
         <div id="daily-tip-message" class="mb-4 max-w-[430px] motion-safe:animate-tip-appear" hidden>
           <div class="flex items-start gap-4">
-            <span class="grid size-10 shrink-0 place-items-center rounded-full-card bg-primary-container text-title" aria-hidden="true">🐱</span>
+            <span class="grid size-10 shrink-0 place-items-center rounded-full-card bg-primary-container text-title" aria-hidden="true">💡</span>
             <div class="relative min-w-0 rounded-large bg-surface-container px-4 py-2 shadow-level-1 before:absolute before:top-2 before:-left-2 before:size-2 before:bg-surface-container before:[clip-path:polygon(0_0,100%_0,100%_100%)] before:content-['']">
-              <p class="m-0 text-label font-bold text-primary">Совет дня от Котика</p>
+              <p class="m-0 text-label font-bold text-primary">Совет</p>
               <p id="daily-tip" class="m-0 text-body leading-[1.6] text-on-surface" aria-live="polite"></p>
               <button id="next-tip-button" type="button" class="mt-2 min-h-11 cursor-pointer rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-body text-primary hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Ещё совет</button>
             </div>
           </div>
         </div>
-        <p class="m-0 mb-5 max-w-[430px] font-editorial text-title text-primary italic [@media(600px<width<=800px)]:text-[18px] [@media(max-width:600px)]:max-w-[340px] [@media(max-width:600px)]:text-[20px]">Чтобы не болела голова, что приготовить сегодня</p>
+        <p class="m-0 mb-4 max-w-[430px] font-editorial text-title text-on-surface italic">Чтобы не болела голова, что приготовить сегодня</p>
         <p class="m-0 text-body leading-[1.6] text-on-surface-variant">Собери меню для всей семьи.<br>А мы посчитаем, сколько продуктов купить.</p>
       </div>
-      <div class="h-[440px] min-w-0 overflow-hidden rounded-extra-large border-[6px] border-solid border-surface shadow-level-2 [@media(600px<width<=800px)]:h-[350px] [@media(max-width:600px)]:aspect-4/3 [@media(max-width:600px)]:h-auto">
-        <img class="block h-full w-full object-cover object-[center_60%] [@media(max-width:600px)]:object-[center_65%]" src="images/home-cooking.jpg" alt="Приготовление овощей на сковороде на домашней кухне" width="1024" height="1536" fetchpriority="high">
+      <div class="aspect-4/3 min-w-0 overflow-hidden rounded-extra-large bg-surface-container shadow-level-2 md:aspect-6/5 md:rounded-full-card">
+        <img class="block h-full w-full object-cover object-center" src="images/menu-hero-plate.jpg" alt="Тёмная тарелка с запечёнными овощами, фасолью, яйцом и зеленью, вид сверху" width="1374" height="1145" fetchpriority="high">
       </div>
     </section>
     <div id="storage-message" class="mb-5 rounded-medium border border-solid border-error bg-error-container p-4 text-[14px] leading-[1.5] text-on-error-container" role="status" hidden></div>
