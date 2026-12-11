@@ -529,6 +529,7 @@ function renderAllDayNutrition() {
 // Собирает карточки дней и поля выбора блюд на неделю.
 function buildWeek() {
   const openMeals = new Set([...document.querySelectorAll('.meal-section[open]')].map(section => section.dataset.mealSection));
+  const openDays = new Set([...document.querySelectorAll('.day[data-day-open="true"]')].map(card => card.dataset.day));
   stopDishDrag();
   activeMoveKey = null;
   moveControls.clear();
@@ -538,8 +539,9 @@ function buildWeek() {
   DAYS.forEach((day, index) => {
     const card = document.createElement('article');
     card.className = [
-      'day relative m-0 min-w-0 rounded-large border border-solid border-outline/60 p-[23px] shadow-level-1',
+      'day group/day relative m-0 min-w-0 rounded-large border border-solid border-outline/60 p-[23px] shadow-level-1',
       '[@media(max-width:520px)]:p-[21px] group-[.dashboard]/week:[@media(max-width:520px)]:p-[19px]',
+      'max-md:data-[day-open=false]:py-1 group-[.dashboard]/week:max-md:data-[day-open=false]:py-1',
       'group-[:not(.dashboard)]/week:[@media(min-width:1100px)]:last:col-span-2',
       '[@media(min-width:1100px)]:[&:last-child_.day-fields]:grid-cols-[1fr_1fr]',
       '[@media(min-width:1100px)]:[&:last-child_.day-fields]:gap-x-[18px] [@media(min-width:1100px)]:[&:last-child_.day-fields]:gap-y-0',
@@ -548,14 +550,37 @@ function buildWeek() {
     ].join(' ');
     card.dataset.day = String(index);
     const heading = document.createElement('div');
-    heading.className = 'day-heading mb-[13px] flex items-center justify-between border-0 border-b border-solid border-outline/55 pb-[13px] group-[.dashboard]/week:mb-2';
+    heading.className = 'day-heading flex items-center justify-between md:mb-[13px] md:border-0 md:border-b md:border-solid md:border-outline/55 md:pb-[13px] group-[.dashboard]/week:md:mb-2';
     const title = document.createElement('h3');
-    title.className = 'm-0 font-editorial text-[21px] leading-[1.2] font-bold [@media(520px<width<=1099px)]:text-[19px] [@media(max-width:520px)]:text-[22px]';
+    title.className = 'm-0 max-md:w-full font-editorial text-[21px] leading-[1.2] font-bold [@media(520px<width<=1099px)]:text-[19px] [@media(max-width:520px)]:text-[22px]';
     title.id = `day-${index}`;
-    title.textContent = day;
+    const titleText = document.createElement('span');
+    titleText.className = 'hidden md:inline';
+    titleText.textContent = day;
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = [
+      'day-toggle flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-medium border-0 bg-transparent p-0 [font:inherit] text-left text-on-surface md:hidden',
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+    ].join(' ');
+    toggle.append(day);
+    const icon = document.createElement('span');
+    icon.className = "text-primary text-[24px] before:content-['+'] group-data-[day-open=true]/day:before:content-['−']";
+    icon.setAttribute('aria-hidden', 'true');
+    toggle.append(icon);
+    const content = document.createElement('div');
+    content.id = `day-content-${index}`;
+    content.className = 'max-md:group-data-[day-open=false]/day:hidden';
+    toggle.setAttribute('aria-controls', content.id);
+    toggle.addEventListener('click', () => {
+      const expanded = card.dataset.dayOpen === 'true';
+      if (expanded && activeMoveKey && moveSlot(activeMoveKey)?.day === index) closeMovePanels();
+      setDayExpanded(card, !expanded);
+    });
+    title.append(titleText, toggle);
     card.setAttribute('aria-labelledby', title.id);
     const number = document.createElement('span');
-    number.className = 'font-editorial text-[28px] text-primary italic';
+    number.className = 'hidden md:inline font-editorial text-[28px] text-primary italic';
     number.textContent = String(index + 1).padStart(2, '0');
     number.setAttribute('aria-hidden', 'true');
     heading.append(title, number);
@@ -795,11 +820,19 @@ function buildWeek() {
     nutrition.className = 'day-nutrition mt-[18px] rounded-medium bg-primary-container p-3 text-[13px] leading-[1.5] wrap-anywhere text-on-primary-container [&>p]:m-0 [&>p]:mt-[6px]';
     nutrition.id = `nutrition-day-${index}`;
     nutrition.setAttribute('aria-live', 'polite');
-    card.append(heading, mealSections, snackSection, nutrition);
+    content.append(mealSections, snackSection, nutrition);
+    card.append(heading, content);
+    setDayExpanded(card, openDays.has(card.dataset.day));
     week.append(card);
     renderDayNutrition(index);
   });
   applyMenuView();
+}
+
+// Меняет раскрытие дня на узком экране и обновляет состояние кнопки.
+function setDayExpanded(card, expanded) {
+  card.dataset.dayOpen = String(expanded);
+  card.querySelector('.day-toggle').setAttribute('aria-expanded', String(expanded));
 }
 
 // Закрывает режим переноса и убирает подсветку.
@@ -972,8 +1005,11 @@ function addMoveControls(field, key, sourceDay, labelText, card) {
     const text = replaced ? `Блюдо заменено: ${sourceLabel} → ${targetLabel}. Исходное место очищено.` : expected.targetId ? `Блюда поменялись местами: ${sourceLabel} ↔ ${targetLabel}.` : `Блюдо перенесено: ${sourceLabel} → ${targetLabel}.`;
     const targetKey = expected.targetKey;
     closeMovePanels();
-    const targetSection = document.getElementById(targetKey)?.closest('.meal-section');
+    const targetField = document.getElementById(targetKey);
+    const targetSection = targetField?.closest('.meal-section');
     if (targetSection) targetSection.open = true;
+    const targetCard = targetField?.closest('.day');
+    if (targetCard) setDayExpanded(targetCard, true);
     buildWeek();
     renderShopping();
     const feedback = document.querySelector('#menu-feedback');
@@ -1059,8 +1095,12 @@ function updateDragTarget() {
   drag.targetKey = key && moveTargets.has(key)
     ? (createMovedMenu(state.menu, drag.key, key, 'replace') ? key : null)
     : card ? defaultMoveTarget(drag.key, Number(card.dataset.day)) : null;
-  for (const target of moveTargets.values()) target.field.classList.remove('drag-over');
-  if (drag.targetKey) moveTargets.get(drag.targetKey).field.classList.add('drag-over');
+  for (const target of moveTargets.values()) {
+    target.field.classList.remove('drag-over');
+    target.card.classList.remove('drag-over');
+  }
+  const target = moveTargets.get(drag.targetKey);
+  if (target) (key ? target.field : target.card).classList.add('drag-over');
 }
 
 // Прокручивает страницу у краёв экрана при перетаскивании.
