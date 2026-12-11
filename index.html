@@ -195,14 +195,9 @@
           <p id="calorie-limit-help" class="m-0 mt-[6px] text-[13px] leading-[1.6] text-on-surface-variant">Необязательно. Один лимит для каждого дня недели.</p>
           <p id="calorie-limit-error" class="m-0 mt-[6px] text-error" role="alert" hidden>Введи целое число от 1 до 100 000 или оставь поле пустым.</p>
         </div>
-        <div class="m-0 mb-[22px] flex w-fit max-w-full flex-wrap gap-[6px] rounded-medium border border-solid border-outline bg-surface-container p-[5px]" role="group" aria-label="Вид меню">
-          <button type="button" class="min-h-11 rounded-medium border border-solid font-ui text-[14px] leading-[1.4] enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default px-[15px] py-[10px] border-transparent bg-transparent text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container aria-pressed:bg-primary aria-pressed:text-on-primary aria-pressed:enabled:hover:bg-on-primary-container aria-pressed:enabled:active:bg-primary disabled:border-outline disabled:bg-surface-container disabled:text-on-surface-variant" data-menu-view="regular" aria-pressed="true" aria-controls="week">Обычный вид</button>
-          <button type="button" class="min-h-11 rounded-medium border border-solid font-ui text-[14px] leading-[1.4] enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default px-[15px] py-[10px] border-transparent bg-transparent text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container aria-pressed:bg-primary aria-pressed:text-on-primary aria-pressed:enabled:hover:bg-on-primary-container aria-pressed:enabled:active:bg-primary disabled:border-outline disabled:bg-surface-container disabled:text-on-surface-variant" data-menu-view="dashboard" aria-pressed="false" aria-controls="week">Дашборд</button>
-        </div>
-        <div id="week" class="group/week grid gap-4
-          [&:not(.dashboard)]:grid-cols-4 [&:not(.dashboard)]:[@media(800px<width<=1099px)]:grid-cols-3
-          [&:not(.dashboard)]:[@media(520px<width<=800px)]:grid-cols-2 [&:not(.dashboard)]:[@media(max-width:520px)]:grid-cols-1 [&:not(.dashboard)]:[@media(max-width:520px)]:gap-[14px]
-          [&.dashboard]:grid-cols-2 [&.dashboard]:gap-[22px] [&.dashboard]:[@media(max-width:800px)]:grid-cols-1"></div>
+        <div id="week" class="grid grid-cols-4 gap-4
+          [@media(800px<width<=1099px)]:grid-cols-3 [@media(520px<width<=800px)]:grid-cols-2
+          [@media(max-width:520px)]:grid-cols-1 [@media(max-width:520px)]:gap-[14px]"></div>
         <p id="menu-feedback" class="rounded-large bg-primary-container px-[18px] py-[14px] text-[14px] leading-[1.6] text-on-primary-container" role="status" hidden></p>
       </div>
     </section>

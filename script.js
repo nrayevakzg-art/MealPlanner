@@ -140,7 +140,7 @@ const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
 const savedRecipeSelect = document.getElementById('saved-recipe-select');
-let state = {menuFormat:3, people:1, menu:{}, portions:{}, snackSlots:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
+let state = {menuFormat:3, people:1, menu:{}, portions:{}, snackSlots:{}, customProducts:{}, customRecipes:[], haveProducts:{}, customNutrition:{}, calorieLimit:null};
 let peopleValid = true;
 let calorieLimitValid = true;
 let storageReadOnly = false;
@@ -357,7 +357,7 @@ function loadState() {
     const calorieLimit = saved.calorieLimit === undefined || saved.calorieLimit === null ? null : saved.calorieLimit;
     const limitIsValid = calorieLimit === null || (Number.isInteger(calorieLimit) && calorieLimit >= 1 && calorieLimit <= 100000);
     if (!limitIsValid) damaged = true;
-    state = {menuFormat:3, people, menu, portions, snackSlots, customProducts, customRecipes, haveProducts, menuView:saved.menuView === 'dashboard' ? 'dashboard' : 'regular', customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
+    state = {menuFormat:3, people, menu, portions, snackSlots, customProducts, customRecipes, haveProducts, customNutrition, calorieLimit:limitIsValid ? calorieLimit : null};
     if (damaged) notifyStorage('Часть сохранённых данных повреждена и не восстановлена. Корректные рецепты и блюда сохранены в меню. Проверь выбор перед расчётом.' +
       (skippedForWeight ? ` Пропущено выбранных блюд из-за слишком большого общего веса: ${skippedForWeight}. Их рецепты сохранены; остальные порции не изменены.` : ''));
   } catch {
@@ -386,33 +386,11 @@ const BUTTON_BASE = 'min-h-11 rounded-medium border border-solid font-ui text-[1
 const PRIMARY_BUTTON = `${BUTTON_BASE} px-[15px] py-[10px] border-primary bg-primary text-on-primary enabled:hover:bg-on-primary-container enabled:active:bg-primary enabled:active:shadow-level-1`;
 const OUTLINED_BUTTON = `${BUTTON_BASE} px-[15px] py-[10px] border-outline bg-surface text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container`;
 
-// Переключает вид меню и отмечает выбранную кнопку.
-function applyMenuView() {
-  document.querySelector('#week').classList.toggle('dashboard', state.menuView === 'dashboard');
-  document.querySelectorAll('[data-menu-view]').forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.menuView === state.menuView));
-  });
-}
-
-// Обновляет название и картинку блюда на кнопке.
+// Обновляет подпись кнопки переноса и скрывает её для пустого поля.
 function refreshDishButton(button, recipeId) {
   const recipe = recipeById.get(recipeId);
-  button.replaceChildren();
+  button.textContent = recipe?.name ?? '';
   button.hidden = !recipe;
-  if (!recipe) return;
-  const image = document.createElement('img');
-  image.className = 'pointer-events-none mx-auto mt-2 hidden h-[60px] w-24 max-w-full object-contain group-[.dashboard]/week:block';
-  const categoryImages = {first:'vegetable-soup', main:'chicken-potato', salad:'fresh-salad', dessert:'curd-bake'};
-  const imageId = recipe.id.startsWith('user-') || recipe.id.startsWith('new-') ? categoryImages[recipe.category] : recipe.id;
-  image.src = `images/dishes/${imageId}.svg`;
-  image.alt = '';
-  image.width = 480;
-  image.height = 300;
-  image.draggable = false;
-  const name = document.createElement('span');
-  name.className = 'group-[.dashboard]/week:block group-[.dashboard]/week:p-3 group-[.dashboard]/week:font-bold group-[.dashboard]/week:leading-[1.45]';
-  name.textContent = recipe.name;
-  button.append(image, name);
 }
 
 // Ищет данные КБЖУ продукта в справочнике.
@@ -541,17 +519,14 @@ function buildWeek() {
     const card = document.createElement('article');
     card.className = [
       'day group/day relative m-0 min-w-0 rounded-large border border-solid border-outline/60 p-[23px] shadow-level-1',
-      '[@media(max-width:520px)]:p-[21px] group-[.dashboard]/week:[@media(max-width:520px)]:p-[19px]',
-      'max-md:data-[day-open=false]:py-1 group-[.dashboard]/week:max-md:data-[day-open=false]:py-1',
-      'group-[:not(.dashboard)]/week:[@media(min-width:1100px)]:last:col-span-2',
-      '[@media(min-width:1100px)]:[&:last-child_.day-fields]:grid-cols-[1fr_1fr]',
-      '[@media(min-width:1100px)]:[&:last-child_.day-fields]:gap-x-[18px] [@media(min-width:1100px)]:[&:last-child_.day-fields]:gap-y-0',
+      '[@media(max-width:520px)]:p-[21px]',
+      'max-md:data-[day-open=false]:py-1',
       '[&.drag-over]:bg-primary-container [&.drag-over]:outline-3 [&.drag-over]:outline-offset-2 [&.drag-over]:outline-primary',
       index >= 5 ? 'weekend bg-surface-container' : 'bg-surface',
     ].join(' ');
     card.dataset.day = String(index);
     const heading = document.createElement('div');
-    heading.className = 'day-heading flex items-center justify-between md:mb-[13px] md:border-0 md:border-b md:border-solid md:border-outline/55 md:pb-[13px] group-[.dashboard]/week:md:mb-2';
+    heading.className = 'day-heading flex items-center justify-between md:mb-[13px] md:border-0 md:border-b md:border-solid md:border-outline/55 md:pb-[13px]';
     const title = document.createElement('h3');
     title.className = 'm-0 max-md:w-full font-editorial text-[21px] leading-[1.2] font-bold [@media(520px<width<=1099px)]:text-[19px] [@media(max-width:520px)]:text-[22px]';
     title.id = `day-${index}`;
@@ -593,17 +568,10 @@ function buildWeek() {
         '[&.move-source]:border-primary [&.move-source]:outline-2 [&.move-source]:outline-offset-3 [&.move-source]:outline-primary',
         '[&.move-destination]:rounded-medium [&.move-destination]:border-primary [&.move-destination]:bg-primary-container',
         '[&.drag-over]:outline-3 [&.drag-over]:outline-offset-3 [&.drag-over]:outline-primary',
-        'group-[.dashboard]/week:[&.move-destination]:border-primary group-[.dashboard]/week:[&.move-destination]:bg-primary-container',
-        'group-[.dashboard]/week:mt-3 group-[.dashboard]/week:flex group-[.dashboard]/week:min-w-0',
-        'group-[.dashboard]/week:flex-col group-[.dashboard]/week:rounded-medium group-[.dashboard]/week:border',
-        'group-[.dashboard]/week:border-solid group-[.dashboard]/week:border-outline group-[.dashboard]/week:bg-surface',
-        'group-[.dashboard]/week:p-3 group-[.dashboard]/week:[@media(max-width:520px)]:mt-0',
-        'group-[.dashboard]/week:has-[.move-button[hidden]]:border-dashed',
-        'group-[.dashboard]/week:has-[.move-button[hidden]]:bg-surface-container',
       ].join(' ');
       field.dataset.moveKey = key;
       const label = document.createElement('label');
-      label.className = 'mb-[6px] block text-label font-bold tracking-[.8px] text-on-surface-variant uppercase group-[.dashboard]/week:mb-[10px]';
+      label.className = 'mb-[6px] block text-label font-bold tracking-[.8px] text-on-surface-variant uppercase';
       label.htmlFor = key;
       label.textContent = labelText;
       const select = document.createElement('select');
@@ -611,8 +579,6 @@ function buildWeek() {
         'block h-11 min-h-11 cursor-pointer rounded-small border border-solid border-outline bg-surface',
         'w-full min-w-0 py-2 pr-[25px] pl-[10px] font-ui text-[13px] text-ellipsis text-on-surface',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&.chosen]:border-primary [&.chosen]:bg-primary-container [&.chosen]:text-on-primary-container',
-        'group-[.dashboard]/week:order-2 group-[.dashboard]/week:mt-auto',
-        'group-[.dashboard]/week:[@media(max-width:520px)]:text-[14px]',
       ].join(' ');
       select.id = key;
       select.setAttribute('aria-label', `${day}, ${mealLabel}: ${labelText.toLowerCase()}`);
@@ -681,7 +647,7 @@ function buildWeek() {
       addMoveControls(field, key, index, `${mealLabel}: ${labelText}`, card);
       const dishPreview = moveControls.get(key).button;
       const portionControls = document.createElement('div');
-      portionControls.className = 'portion-controls mt-[10px] flex flex-wrap items-center gap-[6px] group-[.dashboard]/week:order-4';
+      portionControls.className = 'portion-controls mt-[10px] flex flex-wrap items-center gap-[6px]';
       const portionText = document.createElement('span');
       portionText.className = 'portion-label w-full text-[12px] text-on-surface-variant';
       portionText.setAttribute('aria-live', 'polite');
@@ -726,7 +692,7 @@ function buildWeek() {
       portionControls.append(portionText, minus, plus, reset);
       field.append(portionControls);
       const dishNutrition = document.createElement('p');
-      dishNutrition.className = 'dish-nutrition m-0 mt-2 text-[12px] leading-[1.5] wrap-anywhere text-on-surface-variant group-[.dashboard]/week:order-5';
+      dishNutrition.className = 'dish-nutrition m-0 mt-2 text-[12px] leading-[1.5] wrap-anywhere text-on-surface-variant';
       dishNutrition.id = `nutrition-dish-${key}`;
       field.append(dishNutrition);
       refreshPortion();
@@ -750,11 +716,7 @@ function buildWeek() {
       summary.className = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary flex min-h-11 cursor-pointer items-center font-bold before:mr-2 before:content-['+'] [details[open]>&]:before:content-['−']";
       summary.textContent = mealLabel;
       const mealFields = document.createElement('div');
-      mealFields.className = [
-        'day-fields grid grid-cols-[1fr] gap-0',
-        'group-[.dashboard]/week:[@media(width>520px)]:grid-cols-2 group-[.dashboard]/week:[@media(width>520px)]:gap-4',
-        'group-[.dashboard]/week:[@media(max-width:520px)]:gap-3',
-      ].join(' ');
+      mealFields.className = 'day-fields grid grid-cols-[1fr] gap-0';
       if (mealId === 'breakfast') {
         renderField(mealFields, `${index}-breakfast`, mealLabel, null, 'Блюдо');
         Object.keys(state.menu).filter(key => new RegExp(`^${index}-breakfast-extra-[1-9]\\d*$`).test(key)).forEach(key => {
@@ -827,7 +789,6 @@ function buildWeek() {
     week.append(card);
     renderDayNutrition(index);
   });
-  applyMenuView();
 }
 
 // Меняет раскрытие дня на узком экране и обновляет состояние кнопки.
@@ -911,7 +872,7 @@ function defaultMoveTarget(sourceKey, day) {
 function addMoveControls(field, key, sourceDay, labelText, card) {
   const destination = document.createElement('button');
   destination.type = 'button';
-  destination.className = `${BUTTON_BASE} border-outline bg-surface text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container w-full min-w-0 max-w-full p-2 text-left font-bold whitespace-normal wrap-anywhere group-[.dashboard]/week:order-0`;
+  destination.className = `${BUTTON_BASE} border-outline bg-surface text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container w-full min-w-0 max-w-full p-2 text-left font-bold whitespace-normal wrap-anywhere`;
   destination.textContent = `Сюда: ${labelText}`;
   destination.setAttribute('aria-label', `Перенести сюда: ${DAYS[sourceDay]}, ${labelText}`);
   destination.hidden = true;
@@ -923,10 +884,6 @@ function addMoveControls(field, key, sourceDay, labelText, card) {
     OUTLINED_BUTTON,
     "move-button mt-2 w-full touch-none select-none text-left whitespace-normal wrap-anywhere enabled:[&.move-button]:cursor-grab before:content-['⠿_']",
     '[&.dragging]:opacity-60 enabled:[&.move-button.dragging]:cursor-grabbing',
-    'group-[.dashboard]/week:order-1 group-[.dashboard]/week:mt-0 group-[.dashboard]/week:mb-3',
-    'group-[.dashboard]/week:block group-[.dashboard]/week:overflow-hidden group-[.dashboard]/week:border-0 group-[.dashboard]/week:bg-primary-container',
-    'group-[.dashboard]/week:p-0 group-[.dashboard]/week:text-on-primary-container group-[.dashboard]/week:before:content-none',
-    'group-[.dashboard]/week:enabled:hover:bg-surface-container group-[.dashboard]/week:enabled:active:bg-primary-container',
   ].join(' ');
   refreshDishButton(button, state.menu[key]);
   button.title = 'Зажми блюдо и перетащи на другое место. Или нажми и выбери место кнопкой «Сюда».';
@@ -934,7 +891,7 @@ function addMoveControls(field, key, sourceDay, labelText, card) {
   button.setAttribute('aria-expanded', 'false');
   const panel = document.createElement('div');
   panel.id = `move-panel-${key}`;
-  panel.className = 'mt-[10px] rounded-medium border border-solid border-outline bg-surface-container p-3 group-[.dashboard]/week:order-3';
+  panel.className = 'mt-[10px] rounded-medium border border-solid border-outline bg-surface-container p-3';
   panel.hidden = true;
   button.setAttribute('aria-controls', panel.id);
   const preview = document.createElement('p');
@@ -2215,13 +2172,3 @@ feedbackPhoneInput.addEventListener('input', handleFeedbackPhoneInput);
 document.getElementById('feedback-form').addEventListener("submit", submitFeedback);
 document.querySelector('#download-pdf').addEventListener('click', downloadShoppingPdf);
 document.querySelector('#share-pdf').addEventListener('click', shareShoppingPdf);
-
-// Меняется только способ отображения общего меню.
-document.querySelectorAll('[data-menu-view]').forEach(button => {
-  button.addEventListener('click', () => {
-    closeMovePanels();
-    state.menuView = button.dataset.menuView === 'dashboard' ? 'dashboard' : 'regular';
-    applyMenuView();
-    saveState();
-  });
-});
