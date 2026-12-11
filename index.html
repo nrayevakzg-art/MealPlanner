@@ -187,14 +187,18 @@
     </section>
     <section class="mt-12 rounded-large border border-solid border-outline bg-surface-container p-6 shadow-level-1 [@media(max-width:520px)]:p-4" aria-labelledby="feedback-title">
       <h2 id="feedback-title" class="m-0 mb-4 font-editorial text-title font-bold">Обратная связь</h2>
-      <form id="feedback-form" class="grid max-w-[560px] gap-4" novalidate>
+      <form id="feedback-form" class="grid max-w-[560px] gap-4">
         <div>
           <label class="mb-2 block text-body text-on-surface" for="feedback-name">Имя</label>
           <input id="feedback-name" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="text" autocomplete="name">
         </div>
         <div>
-          <label class="mb-2 block text-body text-on-surface" for="feedback-contact">E-mail/Номер</label>
-          <input id="feedback-contact" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="text">
+          <label class="mb-2 block text-body text-on-surface" for="feedback-email">E-mail</label>
+          <input id="feedback-email" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="email" autocomplete="email" pattern="[\x21-\x7E]+" title="Введи E-mail латиницей" required>
+        </div>
+        <div>
+          <label class="mb-2 block text-body text-on-surface" for="feedback-phone">Номер</label>
+          <input id="feedback-phone" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="tel" inputmode="numeric" autocomplete="tel" pattern="[0-9]+" title="Введи номер только цифрами" required>
         </div>
         <div>
           <label class="mb-2 block text-body text-on-surface" for="feedback-message">Сообщение</label>
