@@ -1,5 +1,15 @@
 'use strict';
 
+const tips = [
+  'Начни планировать неделю с ужинов.',
+  'Замените майонез на греческий йогурт, чтобы снизить каллорийность',
+  'Выбери быстрые блюда для занятых дней.',
+  'Укажи число людей, чтобы посчитать порции.',
+  'Отметь в списке покупок продукты, которые уже есть дома.',
+  'Добавь любимое блюдо в свои рецепты.'
+];
+let tipIndex = 0;
+
 const STORAGE_KEY = 'menu-doma-v1';
 const DAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 const CATEGORIES = [['first', 'Первое'], ['main', 'Второе'], ['salad', 'Салат'], ['dessert', 'Десерт']];
@@ -1842,20 +1852,26 @@ function showGreeting() {
     greeting = 'Добрый вечер';
   }
 
-  const tips = [
-    'Начни планировать неделю с ужинов.',
-    'Замените майонез на греческий йогурт, чтобы снизить каллорийность',
-    'Выбери быстрые блюда для занятых дней.',
-    'Укажи число людей, чтобы посчитать порции.',
-    'Отметь в списке покупок продукты, которые уже есть дома.',
-    'Добавь любимое блюдо в свои рецепты.'
-  ];
-  const tipIndex = Math.floor(Math.random() * tips.length);
+  tipIndex = Math.floor(Math.random() * tips.length);
 
   document.querySelector('#greeting').textContent = greeting;
   document.querySelector('#daily-tip').textContent = tips[tipIndex];
   document.querySelector('#daily-tip-message').hidden = false;
 }
+
+// Показывает следующий совет, а после последнего возвращается к первому.
+function showNextTip() {
+  tipIndex = tipIndex + 1;
+
+  if (tipIndex === tips.length) {
+    tipIndex = 0;
+  }
+
+  document.querySelector('#daily-tip').textContent = tips[tipIndex];
+}
+
+const nextTipButton = document.getElementById('next-tip-button');
+nextTipButton.addEventListener('click', showNextTip);
 
 document.addEventListener('pointermove', moveDishPointer, {passive:false});
 document.addEventListener('pointerup', finishDishPointer);

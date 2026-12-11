@@ -79,7 +79,8 @@
             <span class="grid size-10 shrink-0 place-items-center rounded-full-card bg-primary-container text-title" aria-hidden="true">🐱</span>
             <div class="relative min-w-0 rounded-large bg-surface-container px-4 py-2 shadow-level-1 before:absolute before:top-2 before:-left-2 before:size-2 before:bg-surface-container before:[clip-path:polygon(0_0,100%_0,100%_100%)] before:content-['']">
               <p class="m-0 text-label font-bold text-primary">Совет дня от Котика</p>
-              <p id="daily-tip" class="m-0 text-body leading-[1.6] text-on-surface"></p>
+              <p id="daily-tip" class="m-0 text-body leading-[1.6] text-on-surface" aria-live="polite"></p>
+              <button id="next-tip-button" type="button" class="mt-2 min-h-11 cursor-pointer rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-body text-primary hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Ещё совет</button>
             </div>
           </div>
         </div>
