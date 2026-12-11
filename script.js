@@ -140,22 +140,27 @@ let activeMoveKey = null;
 let dishDrag = null;
 let ignoreMoveClickUntil = 0;
 
+// Убирает лишние пробелы из названия.
 function cleanName(value) {
   return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
 }
 
+// Приводит название к виду, удобному для сравнения.
 function nameKey(value) {
   return cleanName(value).toLocaleLowerCase('ru-RU');
 }
 
+// Проверяет, что вес задан целым числом в допустимых пределах.
 function validGrams(value) {
   return Number.isSafeInteger(value) && value > 0 && value <= MAX_PORTION_GRAMS;
 }
 
+// Проверяет, что значение является объектом и не является массивом.
 function isRecord(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
+// Проверяет значения КБЖУ и основу веса продукта.
 function validNutrition(value) {
   return isRecord(value) && ['kcal', 'protein', 'fat', 'carbs'].every(key => typeof value[key] === 'number' && Number.isFinite(value[key]) && value[key] >= 0) &&
     value.kcal <= 1000 && value.protein + value.fat + value.carbs <= 100 &&
@@ -164,26 +169,31 @@ function validNutrition(value) {
     (value.basis !== 'whole' || value.fraction === 1);
 }
 
+// Находит идентификатор продукта по названию.
 function findProduct(name, products = PRODUCTS) {
   const key = nameKey(name);
   return Object.keys(products).find(id => nameKey(products[id][0]) === key);
 }
 
+// Подбирает первый свободный идентификатор с заданным началом.
 function nextId(prefix, exists) {
   let n = 1;
   while (exists(`${prefix}${n}`)) n++;
   return `${prefix}${n}`;
 }
 
+// Проверяет, что количество людей задано целым числом от 1 до 100.
 function validPeople(value) {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100;
 }
 
+// Показывает сообщение о сохранённых данных.
 function notifyStorage(message) {
   storageMessage.textContent = message;
   storageMessage.hidden = false;
 }
 
+// Загружает и проверяет данные, сохранённые в браузере.
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -344,6 +354,7 @@ function loadState() {
   }
 }
 
+// Сохраняет текущее меню и настройки в браузере.
 function saveState() {
   reconcileHaveProducts();
   if (storageReadOnly) {
@@ -364,6 +375,7 @@ const BUTTON_BASE = 'min-h-11 rounded-medium border border-solid font-ui text-[1
 const PRIMARY_BUTTON = `${BUTTON_BASE} px-[15px] py-[10px] border-primary bg-primary text-on-primary enabled:hover:bg-on-primary-container enabled:active:bg-primary enabled:active:shadow-level-1`;
 const OUTLINED_BUTTON = `${BUTTON_BASE} px-[15px] py-[10px] border-outline bg-surface text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container`;
 
+// Переключает вид меню и отмечает выбранную кнопку.
 function applyMenuView() {
   document.querySelector('#week').classList.toggle('dashboard', state.menuView === 'dashboard');
   document.querySelectorAll('[data-menu-view]').forEach(button => {
@@ -371,6 +383,7 @@ function applyMenuView() {
   });
 }
 
+// Обновляет название и картинку блюда на кнопке.
 function refreshDishButton(button, recipeId) {
   const recipe = recipeById.get(recipeId);
   button.replaceChildren();
@@ -391,10 +404,12 @@ function refreshDishButton(button, recipeId) {
   button.append(image, name);
 }
 
+// Ищет данные КБЖУ продукта в справочнике.
 function nutritionSource(id, name) {
   return NUTRITION_DATA[id] || Object.values(NUTRITION_DATA).find(item => nameKey(item.label) === nameKey(name));
 }
 
+// Считает КБЖУ блюд с учётом порций и отмечает продукты без данных.
 function calculateNutrition(recipes) {
   const totals = {kcal:0, protein:0, fat:0, carbs:0};
   const missing = new Set();
@@ -413,6 +428,7 @@ function calculateNutrition(recipes) {
   return {totals, missing:[...missing]};
 }
 
+// Показывает КБЖУ выбранного блюда на 1 человека.
 function renderDishNutrition(key) {
   const block = document.getElementById(`nutrition-dish-${key}`);
   if (!block) return;
@@ -420,10 +436,12 @@ function renderDishNutrition(key) {
   block.hidden = !recipe;
   if (!recipe) { block.textContent = ''; return; }
   const {totals, missing} = calculateNutrition([{recipe, portion:state.portions[key] ?? 100}]);
+  // Округляет число до 1 знака после запятой и оформляет его для вывода.
   const num = value => (Math.round(value * 10) / 10).toLocaleString('ru-RU', {maximumFractionDigits:1});
   block.textContent = `${missing.length ? 'Неполный КБЖУ: ' : 'На 1 человека: '}${Math.round(totals.kcal)} ккал · Б ${num(totals.protein)} г · Ж ${num(totals.fat)} г · У ${num(totals.carbs)} г${missing.length ? `. Нет данных: ${missing.join(', ')}.` : ''}`;
 }
 
+// Обновляет КБЖУ по приёмам пищи за выбранный день.
 function renderMealNutrition(day, keys) {
   const meals = [...MEAL_TIMES, ...(state.snackSlots[day] || []).map(id => [`snack-${id}`, `Перекус ${id}`])];
   for (const [meal, label] of meals) {
@@ -440,6 +458,7 @@ function renderMealNutrition(day, keys) {
     const title = document.createElement('strong');
     title.textContent = `${label}: ${missing.length ? 'неполный расчёт КБЖУ' : 'КБЖУ на 1 человека'}`;
     const values = document.createElement('p');
+    // Округляет число до 1 знака после запятой и оформляет его для вывода.
     const num = value => (Math.round(value * 10) / 10).toLocaleString('ru-RU', {maximumFractionDigits:1});
     values.textContent = `${missing.length ? 'Известная часть: ' : ''}${Math.round(totals.kcal)} ккал · Б ${num(totals.protein)} г · Ж ${num(totals.fat)} г · У ${num(totals.carbs)} г`;
     block.append(title, values);
@@ -451,6 +470,7 @@ function renderMealNutrition(day, keys) {
   }
 }
 
+// Показывает КБЖУ за день и сравнивает калории с заданным лимитом.
 function renderDayNutrition(day) {
   const keys = Object.keys(state.menu).filter(key => key.startsWith(`${day}-`));
   keys.forEach(renderDishNutrition);
@@ -468,6 +488,7 @@ function renderDayNutrition(day) {
   const title = document.createElement('strong');
   title.textContent = missing.length ? 'КБЖУ за день: неполный расчёт' : 'КБЖУ за день на 1 человека';
   const values = document.createElement('p');
+  // Округляет число до 1 знака после запятой и оформляет его для вывода.
   const num = value => (Math.round(value * 10) / 10).toLocaleString('ru-RU', {maximumFractionDigits:1});
   values.textContent = `${missing.length ? 'Известная часть: ' : ''}${Math.round(totals.kcal)} ккал · Б ${num(totals.protein)} г · Ж ${num(totals.fat)} г · У ${num(totals.carbs)} г`;
   block.append(title, values);
@@ -490,10 +511,12 @@ function renderDayNutrition(day) {
   block.append(note);
 }
 
+// Обновляет КБЖУ для всех дней недели.
 function renderAllDayNutrition() {
   DAYS.forEach((_, day) => renderDayNutrition(day));
 }
 
+// Собирает карточки дней и поля выбора блюд на неделю.
 function buildWeek() {
   const openMeals = new Set([...document.querySelectorAll('.meal-section[open]')].map(section => section.dataset.mealSection));
   stopDishDrag();
@@ -526,6 +549,7 @@ function buildWeek() {
     number.textContent = String(index + 1).padStart(2, '0');
     number.setAttribute('aria-hidden', 'true');
     heading.append(title, number);
+    // Добавляет поле выбора блюда с порцией и КБЖУ.
     const renderField = (container, key, mealLabel, category, labelText, legacy = false) => {
       const field = document.createElement('div');
       field.className = [
@@ -636,6 +660,7 @@ function buildWeek() {
       minus.setAttribute('aria-label', `Уменьшить порцию: ${day}, ${labelText}`);
       plus.setAttribute('aria-label', `Увеличить порцию: ${day}, ${labelText}`);
       reset.setAttribute('aria-label', `Вернуть обычную порцию: ${day}, ${labelText}`);
+      // Обновляет процент порции и доступность кнопок.
       function refreshPortion() {
         const value = state.portions[key] ?? 100;
         portionControls.hidden = !state.menu[key];
@@ -644,6 +669,7 @@ function buildWeek() {
         plus.disabled = value >= 300;
         reset.disabled = value === 100;
       }
+      // Меняет порцию блюда и обновляет расчёты.
       function setPortion(value) {
         if (!state.menu[key] || value < 10 || value > 300) return;
         const portions = {...state.portions};
@@ -670,6 +696,7 @@ function buildWeek() {
       refreshPortion();
       container.append(field);
     };
+    // Добавляет поля выбора блюд для нужных категорий.
     const renderFields = (container, mealId, mealLabel) => CATEGORIES.forEach(([category, labelText]) => {
       const key = mealId ? `${index}-${mealId}-${category}` : `${index}-${category}`;
       if (!mealId && !state.menu[key]) return;
@@ -716,7 +743,9 @@ function buildWeek() {
     addSnack.className = OUTLINED_BUTTON;
     addSnack.textContent = '+ Добавить перекус';
     addSnack.setAttribute('aria-label', `${day}: добавить перекус`);
+    // Отключает добавление перекуса, когда достигнут лимит.
     function updateSnackButton() { addSnack.disabled = (state.snackSlots[index] || []).length >= 20; }
+    // Добавляет в меню строку перекуса.
     function addSnackRow(id) {
       const key = `${index}-snack-${id}`;
       const row = document.createElement('div');
@@ -763,6 +792,7 @@ function buildWeek() {
   applyMenuView();
 }
 
+// Закрывает режим переноса и убирает подсветку.
 function closeMovePanels() {
   stopDishDrag();
   activeMoveKey = null;
@@ -783,6 +813,7 @@ function closeMovePanels() {
   });
 }
 
+// Определяет день, приём пищи и категорию по ключу места в меню.
 function moveSlot(key) {
   const fixed = /^([0-6])-(?:(lunch|dinner)-)?(first|main|salad|dessert)$/.exec(key);
   if (fixed) return {day:Number(fixed[1]), meal:fixed[2] || 'lunch', category:fixed[3]};
@@ -790,6 +821,7 @@ function moveSlot(key) {
   return flexible ? {day:Number(flexible[1]), meal:flexible[2], category:null} : null;
 }
 
+// Проверяет, подходит ли блюдо для выбранного места.
 function slotAccepts(key, recipeId) {
   const slot = moveSlot(key);
   const recipe = recipeById.get(recipeId);
@@ -797,6 +829,7 @@ function slotAccepts(key, recipeId) {
 }
 
 // При обмене каждое блюдо должно подходить категории своего нового места.
+// Создаёт копию меню после переноса, замены или обмена блюд.
 function createMovedMenu(menu, sourceKey, targetKey, mode = 'swap') {
   if (!['swap', 'replace'].includes(mode) || sourceKey === targetKey || !moveSlot(sourceKey) ||
       !slotAccepts(targetKey, menu[sourceKey])) return null;
@@ -808,6 +841,7 @@ function createMovedMenu(menu, sourceKey, targetKey, mode = 'swap') {
   return next;
 }
 
+// Переносит размеры порций вместе с блюдами.
 function createMovedPortions(portions, sourceKey, targetKey, targetOccupied, mode) {
   const sourcePortion = portions[sourceKey] ?? 100;
   const targetPortion = portions[targetKey] ?? 100;
@@ -819,6 +853,7 @@ function createMovedPortions(portions, sourceKey, targetKey, targetOccupied, mod
   return next;
 }
 
+// Подбирает подходящее место для переноса блюда на другой день.
 function defaultMoveTarget(sourceKey, day) {
   const source = moveSlot(sourceKey);
   if (!source || source.day === day) return null;
@@ -828,6 +863,7 @@ function defaultMoveTarget(sourceKey, day) {
     createMovedMenu(state.menu, sourceKey, key, 'replace')) || null;
 }
 
+// Добавляет кнопки и панель для переноса блюда.
 function addMoveControls(field, key, sourceDay, labelText, card) {
   const destination = document.createElement('button');
   destination.type = 'button';
@@ -882,6 +918,7 @@ function addMoveControls(field, key, sourceDay, labelText, card) {
   moveControls.set(key, {button, panel, chooseTarget, startMove});
   let expected = null;
 
+  // Выбирает место переноса и предлагает действие, если оно занято.
   function chooseTarget(targetKey) {
     if (activeMoveKey !== key || !moveTargets.has(targetKey) ||
         !createMovedMenu(state.menu, key, targetKey, 'replace')) return;
@@ -901,6 +938,7 @@ function addMoveControls(field, key, sourceDay, labelText, card) {
     (canSwap ? confirm : replace).focus();
   }
 
+  // Сохраняет перенос, замену или обмен блюд и обновляет страницу.
   function finishMove(mode = 'swap') {
     if (activeMoveKey !== key || !expected) return;
     if (state.menu[key] !== expected.sourceId || state.menu[expected.targetKey] !== expected.targetId) {
@@ -934,6 +972,7 @@ function addMoveControls(field, key, sourceDay, labelText, card) {
     document.getElementById(targetKey)?.focus();
   }
 
+  // Включает режим переноса и отмечает доступные места.
   function startMove(dragging = false) {
     closeMovePanels();
     if (!state.menu[key]) return;
@@ -983,6 +1022,7 @@ function addMoveControls(field, key, sourceDay, labelText, card) {
   replace.addEventListener('click', () => finishMove('replace'));
 }
 
+// Завершает перетаскивание и убирает подсветку.
 function stopDishDrag() {
   if (!dishDrag) return;
   const drag = dishDrag;
@@ -996,6 +1036,7 @@ function stopDishDrag() {
   }
 }
 
+// Находит и подсвечивает место под перетаскиваемым блюдом.
 function updateDragTarget() {
   const drag = dishDrag;
   if (!drag?.started) return;
@@ -1012,6 +1053,7 @@ function updateDragTarget() {
   if (drag.targetKey) moveTargets.get(drag.targetKey).field.classList.add('drag-over');
 }
 
+// Прокручивает страницу у краёв экрана при перетаскивании.
 function scrollWhileDragging() {
   const drag = dishDrag;
   if (!drag?.started) return;
@@ -1022,6 +1064,7 @@ function scrollWhileDragging() {
   drag.frame = requestAnimationFrame(scrollWhileDragging);
 }
 
+// Отслеживает движение указателя и запускает перетаскивание блюда.
 function moveDishPointer(event) {
   let drag = dishDrag;
   if (!drag || event.pointerId !== drag.pointerId) return;
@@ -1041,6 +1084,7 @@ function moveDishPointer(event) {
   updateDragTarget();
 }
 
+// Обрабатывает отпускание указателя или отмену перетаскивания.
 function finishDishPointer(event) {
   const drag = dishDrag;
   if (!drag || event.pointerId !== drag.pointerId) return;
@@ -1058,6 +1102,7 @@ function finishDishPointer(event) {
   else moveControls.get(drag.key)?.chooseTarget(targetKey);
 }
 
+// Суммирует вес каждого продукта в сотых долях грамма.
 function shoppingHundredths(menu, people, portions) {
   const totals = {};
   for (const [key, id] of Object.entries(menu)) {
@@ -1070,16 +1115,19 @@ function shoppingHundredths(menu, people, portions) {
   return totals;
 }
 
+// Проверяет, что общий вес можно точно представить целым числом.
 function shoppingIsSafe(menu, portions) {
   return Object.values(shoppingHundredths(menu, 100, portions)).every(value => (value + 99n) / 100n <= BigInt(Number.MAX_SAFE_INTEGER));
 }
 
+// Считает общий вес продуктов и округляет его вверх до целых граммов.
 function calculateShopping(menu, people, portions = state.portions) {
   const totals = shoppingHundredths(menu, people, portions);
   return Object.fromEntries(Object.entries(totals).map(([id, value]) => [id, Number((value + 99n) / 100n)]));
 }
 
 // Отметка относится к полному весу продукта, а не только к его названию.
+// Снимает отметки с продуктов, которые исчезли из списка или изменили вес.
 function reconcileHaveProducts(totals = calculateShopping(state.menu, state.people)) {
   if (!peopleValid) return false;
   if (!isRecord(state.haveProducts)) state.haveProducts = {};
@@ -1093,6 +1141,7 @@ function reconcileHaveProducts(totals = calculateShopping(state.menu, state.peop
   return changed;
 }
 
+// Обновляет счётчик продуктов, которые осталось купить.
 function updateShoppingCount(totals) {
   exportFeedback();
   const total = Object.keys(totals).length;
@@ -1103,6 +1152,7 @@ function updateShoppingCount(totals) {
   document.querySelector('#shopping-status').textContent = `${counter.textContent}. Количество людей: ${state.people}.`;
 }
 
+// Показывает сообщение вместо пустого списка покупок.
 function showEmpty(message) {
   const box = document.createElement('div');
   box.className = 'empty-state rounded-large border border-dashed border-outline bg-surface-container px-6 py-[38px] text-center [@media(max-width:520px)]:px-[18px] [@media(max-width:520px)]:py-[30px]';
@@ -1118,6 +1168,7 @@ function showEmpty(message) {
   document.querySelector('#shopping-status').textContent = message;
 }
 
+// Выводит список покупок по категориям с весом и отметками.
 function renderShopping() {
   exportFeedback();
   const count = Object.keys(state.menu).length;
@@ -1197,6 +1248,7 @@ function renderShopping() {
   updateShoppingCount(totals);
 }
 
+// Собирает для PDF продукты, которые осталось купить.
 function shoppingForExport() {
   if (!peopleValid) throw new Error('Введи корректное количество людей, чтобы сохранить список.');
   const totals = calculateShopping(state.menu, state.people);
@@ -1213,6 +1265,7 @@ function shoppingForExport() {
 }
 
 // Разбиваем даже длинное слово, чтобы введённые названия не выходили за поля.
+// Разбивает текст на строки по доступной ширине в PDF.
 function wrapPdfText(context, text, maxWidth) {
   const lines = [];
   let line = '';
@@ -1235,16 +1288,19 @@ function wrapPdfText(context, text, maxWidth) {
 
 // Стандартный PDF: каждая страница содержит локально нарисованное изображение.
 // Системный шрифт на canvas сохраняет кириллицу без внешних шрифтов и библиотек.
+// Собирает PDF из изображений страниц.
 function pdfFromImages(images, width, height) {
   const encoder = new TextEncoder();
   const chunks = [];
   const offsets = [0];
   let length = 0;
+  // Добавляет байты в PDF и обновляет общий размер.
   function append(value) {
     const bytes = typeof value === 'string' ? encoder.encode(value) : value;
     chunks.push(bytes);
     length += bytes.length;
   }
+  // Записывает объект PDF и запоминает его позицию в файле.
   function object(number, content) {
     offsets[number] = length;
     append(`${number} 0 obj\n${content}\nendobj\n`);
@@ -1269,6 +1325,7 @@ function pdfFromImages(images, width, height) {
   return new Blob(chunks, {type: 'application/pdf'});
 }
 
+// Рисует страницы списка покупок и собирает из них PDF.
 function createShoppingPdf(data, date = new Date()) {
   const width = 1240;
   const height = 1754;
@@ -1281,12 +1338,14 @@ function createShoppingPdf(data, date = new Date()) {
   if (!context) throw new Error('Браузер не смог создать PDF. Попробуй открыть страницу в другом браузере.');
   const images = [];
   let y;
+  // Рисует текст на странице PDF с заданным размером и цветом.
   function text(value, x, baseline, size = 27, bold = false, color = '#283e32') {
     context.fillStyle = color;
     context.font = `${bold ? 'bold ' : ''}${size}px Arial, sans-serif`;
     context.textAlign = 'left';
     context.fillText(value, x, baseline);
   }
+  // Готовит новую страницу PDF и рисует её заголовок.
   function startPage() {
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, width, height);
@@ -1295,12 +1354,14 @@ function createShoppingPdf(data, date = new Date()) {
     text(`${date.toLocaleDateString('ru-RU')}   ·   Людей: ${data.people}   ·   Позиций: ${data.count}`, margin, 214, 24, false, '#687469');
     y = 280;
   }
+  // Добавляет подпись и номер страницы, затем сохраняет её как изображение.
   function finishPage() {
     text('Вес продуктов до приготовления. Все количества в граммах.', margin, height - 65, 20, false, '#687469');
     text(`Стр. ${images.length + 1}`, width - margin - 95, height - 65, 20, false, '#687469');
     const encoded = atob(canvas.toDataURL('image/jpeg', 0.94).split(',')[1]);
     images.push(Uint8Array.from(encoded, char => char.charCodeAt(0)));
   }
+  // Рисует заголовок категории продуктов на странице PDF.
   function category(name, continued = false) {
     context.fillStyle = '#e9eddf';
     context.fillRect(margin, y, width - margin * 2, 58);
@@ -1349,12 +1410,14 @@ function createShoppingPdf(data, date = new Date()) {
   return {blob: pdfFromImages(images, width, height), name: `spisok-pokupok-${day}.pdf`};
 }
 
+// Показывает или скрывает сообщение о скачивании и отправке PDF.
 function exportFeedback(message = '') {
   const feedback = document.querySelector('#export-feedback');
   feedback.textContent = message;
   feedback.hidden = !message;
 }
 
+// Создаёт PDF списка покупок и запускает скачивание.
 function downloadShoppingPdf() {
   try {
     const {blob, name} = createShoppingPdf(shoppingForExport());
@@ -1373,6 +1436,7 @@ function downloadShoppingPdf() {
   }
 }
 
+// Создаёт PDF списка покупок и открывает системное меню отправки.
 async function shareShoppingPdf() {
   const button = document.querySelector('#share-pdf');
   if (button.disabled) return;
@@ -1403,6 +1467,7 @@ async function shareShoppingPdf() {
   }
 }
 
+// Заполняет справочник блюд и их ингредиентов.
 function buildRecipeReference() {
   const reference = document.querySelector('#recipe-reference');
   reference.replaceChildren();
@@ -1416,6 +1481,7 @@ function buildRecipeReference() {
 }
 
 // Сначала проверяем всю форму. Каталог меняется только после успешной проверки.
+// Проверяет поля формы и подготавливает данные нового рецепта.
 function prepareCustomRecipe(name, category, rows) {
   const errors = {name:'', category:'', form:'', rows:[]};
   name = cleanName(name);
@@ -1452,6 +1518,7 @@ function prepareCustomRecipe(name, category, rows) {
 }
 
 // Свой перекус — обычный рецепт из одного продукта; заданные здесь КБЖУ относятся только к нему.
+// Создаёт окно для ввода своего перекуса и его КБЖУ.
 function createSnackEditor(key) {
   const editor = document.createElement('dialog');
   editor.id = `${key}-own-dialog`;
@@ -1470,6 +1537,7 @@ function createSnackEditor(key) {
   form.className = 'grid min-w-0 gap-[10px] py-[10px]';
   form.noValidate = true;
   const inputs = {};
+  // Добавляет поле ввода с подписью в форму перекуса.
   function field(id, label, type = 'text') {
     const input = document.createElement('input');
     input.id = `${key}-own-${id}`;
@@ -1558,6 +1626,7 @@ function createSnackEditor(key) {
   return editor;
 }
 
+// Отмечает поле и показывает текст ошибки.
 function setFieldError(input, message) {
   input.setAttribute('aria-invalid', String(Boolean(message)));
   const error = document.getElementById(`${input.id}-error`);
@@ -1565,6 +1634,7 @@ function setFieldError(input, message) {
   error.hidden = !message;
 }
 
+// Создаёт поле рецепта с подписью и местом для ошибки.
 function createRecipeField(labelText, input, wrapper) {
   const field = document.createElement('div');
   field.className = 'min-w-0';
@@ -1587,6 +1657,7 @@ function createRecipeField(labelText, input, wrapper) {
   return field;
 }
 
+// Добавляет в форму рецепта строку для нового ингредиента.
 function addIngredientRow() {
   const index = ++ingredientSequence;
   const row = document.createElement('div');
@@ -1672,6 +1743,7 @@ function addIngredientRow() {
   return name;
 }
 
+// Обновляет подсказки с названиями продуктов в форме рецепта.
 function refreshProducts() {
   const options = document.querySelector('#product-options');
   options.replaceChildren();
@@ -1689,6 +1761,7 @@ function refreshProducts() {
   });
 }
 
+// Показывает сохранённые пользователем рецепты.
 function renderCustomRecipes() {
   const list = document.querySelector('#custom-recipe-list');
   list.replaceChildren();
@@ -1715,6 +1788,7 @@ function renderCustomRecipes() {
   });
 }
 
+// Обрабатывает отправку формы и сохраняет рецепт после проверки.
 function submitCustomRecipe(event) {
   event.preventDefault();
   const name = document.querySelector('#recipe-name');
