@@ -1873,6 +1873,24 @@ function showNextTip() {
 const nextTipButton = document.getElementById('next-tip-button');
 nextTipButton.addEventListener('click', showNextTip);
 
+const weekMenuToggle = document.getElementById('week-menu-toggle');
+const weekMenuContent = document.getElementById('week-menu-content');
+
+// Сворачивает или разворачивает содержимое меню на неделю.
+function toggleWeekMenu() {
+  if (weekMenuContent.hidden) {
+    weekMenuContent.hidden = false;
+    weekMenuToggle.textContent = 'Свернуть';
+    weekMenuToggle.setAttribute('aria-expanded', 'true');
+  } else {
+    weekMenuContent.hidden = true;
+    weekMenuToggle.textContent = 'Развернуть';
+    weekMenuToggle.setAttribute('aria-expanded', 'false');
+  }
+}
+
+weekMenuToggle.addEventListener('click', toggleWeekMenu);
+
 document.addEventListener('pointermove', moveDishPointer, {passive:false});
 document.addEventListener('pointerup', finishDishPointer);
 document.addEventListener('pointercancel', finishDishPointer);
