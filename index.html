@@ -185,6 +185,25 @@
       </div>
       <details class="mt-[23px] text-[13px] leading-[1.7] text-on-surface-variant [&_h3]:mt-5 [&_h3]:mb-1 [&_h3]:text-[14px] [&_h3]:text-on-surface [&_p]:my-2"><summary class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary flex w-fit cursor-pointer items-center underline underline-offset-4 before:mr-2 before:content-['＋'] [details[open]>&]:before:content-['−']">Как рассчитан вес продуктов</summary><p>В основе — примерные домашние рецепты и твои рецепты, если ты их добавишь. На каждого человека заложена выбранная порция каждого блюда. Это вес сырых продуктов для закупки; овощи во встроенных рецептах указаны до очистки. Потери при приготовлении и размер порций могут отличаться у тебя дома. Вес не округляется до упаковок, запасы дома не вычитаются. Яйца и жидкости тоже указаны в граммах. Питьевая вода во встроенных рецептах в закупку не включена.</p><div id="recipe-reference"></div></details>
     </section>
+    <section class="mt-12 rounded-large border border-solid border-outline bg-surface-container p-6 shadow-level-1 [@media(max-width:520px)]:p-4" aria-labelledby="feedback-title">
+      <h2 id="feedback-title" class="m-0 mb-4 font-editorial text-title font-bold">Обратная связь</h2>
+      <form id="feedback-form" class="grid max-w-[560px] gap-4" novalidate>
+        <div>
+          <label class="mb-2 block text-body text-on-surface" for="feedback-name">Имя</label>
+          <input id="feedback-name" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="text" autocomplete="name">
+        </div>
+        <div>
+          <label class="mb-2 block text-body text-on-surface" for="feedback-contact">E-mail/Номер</label>
+          <input id="feedback-contact" class="min-h-11 w-full rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="text">
+        </div>
+        <div>
+          <label class="mb-2 block text-body text-on-surface" for="feedback-message">Сообщение</label>
+          <textarea id="feedback-message" class="block min-h-11 w-full resize-y rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-[16px] text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" rows="4"></textarea>
+        </div>
+        <button class="min-h-11 cursor-pointer justify-self-start rounded-medium border border-solid border-primary bg-primary px-4 py-2 font-ui text-body text-on-primary hover:bg-on-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [@media(max-width:520px)]:w-full" type="submit">Отправить</button>
+      </form>
+      <p id="feedback-status" class="m-0 text-body text-primary not-empty:mt-4" role="status"></p>
+    </section>
     <footer class="mt-[52px] flex items-center justify-between gap-5 border-0 border-t border-solid border-outline pt-[27px] pb-[35px] [@media(max-width:520px)]:mt-9"><span class="text-[21px] font-extrabold tracking-[-1.1px] text-primary [@media(max-width:520px)]:text-[19px]">меню<span class="font-normal">дома</span></span><p class="m-0 text-right text-[12px] leading-[1.7] text-on-surface-variant [@media(max-width:520px)]:text-label">Планы сохраняются в этом браузере.<br>Твоё меню остаётся у тебя.</p></footer>
   </main>
 </body>

@@ -1943,6 +1943,15 @@ renderCustomRecipes();
 addIngredientRow();
 document.querySelector('#add-ingredient').addEventListener('click', () => addIngredientRow().focus());
 document.querySelector('#recipe-form').addEventListener('submit', submitCustomRecipe);
+
+// Очищает поля обратной связи и показывает подтверждение.
+function submitFeedback(event) {
+  event.preventDefault();
+  event.currentTarget.reset();
+  document.getElementById('feedback-status').textContent = 'Спасибо, сообщение получено';
+}
+
+document.getElementById('feedback-form').addEventListener("submit", submitFeedback);
 document.querySelector('#download-pdf').addEventListener('click', downloadShoppingPdf);
 document.querySelector('#share-pdf').addEventListener('click', shareShoppingPdf);
 
