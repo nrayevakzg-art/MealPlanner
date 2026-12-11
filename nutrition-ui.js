@@ -52,8 +52,9 @@ function showNutritionProduct() {
     nutritionInfo.append(p);
   } else if (!own) nutritionInfo.textContent = 'Нет данных. Можно указать КБЖУ с упаковки.';
 }
+// Открывает форму КБЖУ для ингредиента из рецепта.
 function openNutritionForIngredient(name, group) {
-  document.querySelector('#nutrition-editor').open = true;
+  showRecipeTool('nutrition-editor');
   nutritionProduct.value = cleanName(name);
   showNutritionProduct();
   if (group && !findProduct(name)) nutritionGroup.value = group;

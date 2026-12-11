@@ -139,6 +139,7 @@ const peopleInput = document.querySelector('#people');
 const peopleError = document.querySelector('#people-error');
 const shoppingList = document.querySelector('#shopping-list');
 const storageMessage = document.querySelector('#storage-message');
+const savedRecipeSelect = document.getElementById('saved-recipe-select');
 let state = {menuFormat:3, people:1, menu:{}, portions:{}, snackSlots:{}, customProducts:{}, customRecipes:[], haveProducts:{}, menuView:'regular', customNutrition:{}, calorieLimit:null};
 let peopleValid = true;
 let calorieLimitValid = true;
@@ -1811,31 +1812,41 @@ function refreshProducts() {
   });
 }
 
-// Показывает сохранённые пользователем рецепты.
+// Обновляет выпадающий список, сохраняя выбранный рецепт.
 function renderCustomRecipes() {
-  const list = document.querySelector('#custom-recipe-list');
-  list.replaceChildren();
-  if (!state.customRecipes.length) {
-    const empty = document.createElement('p');
-    empty.className = 'col-span-full m-0 text-[13px] leading-[1.6] text-on-surface-variant';
-    empty.textContent = 'Здесь будут твои рецепты. Пока можно выбрать блюда из готового набора ниже.';
-    list.append(empty);
-    return;
+  const selectedId = savedRecipeSelect.value;
+  const hasRecipes = state.customRecipes.length > 0;
+  const placeholder = hasRecipes ? 'Выбери рецепт' : 'Сохранённых рецептов пока нет';
+  savedRecipeSelect.replaceChildren(new Option(placeholder, ''));
+  savedRecipeSelect.disabled = !hasRecipes;
+  const recipes = [...state.customRecipes].sort((first, second) => first.name.localeCompare(second.name, 'ru'));
+  for (const recipe of recipes) {
+    const category = recipe.snack ? 'Перекус' : CATEGORIES.find(([id]) => id === recipe.category)[1];
+    savedRecipeSelect.add(new Option(`${recipe.name} · ${category}`, recipe.id));
   }
-  state.customRecipes.forEach(recipe => {
-    const card = document.createElement('article');
-    card.className = 'custom-recipe-card min-w-0 rounded-large border border-solid border-outline bg-surface p-5 wrap-anywhere shadow-level-1 [&>p]:mt-2 [&>p]:mx-0 [&>p]:mb-0 [&>p]:text-[13px] [&>p]:leading-[1.7]';
-    const title = document.createElement('h3');
-    title.className = 'm-0 mb-2 text-[17px]';
-    title.textContent = recipe.name;
-    const meta = document.createElement('p');
-    meta.className = 'text-on-surface-variant';
-    meta.textContent = `${CATEGORIES.find(([id]) => id === recipe.category)[1]} · на 1 порцию`;
-    const ingredients = document.createElement('p');
-    ingredients.textContent = Object.entries(recipe.ingredients).map(([id, grams]) => `${PRODUCTS[id][0]} — ${grams.toLocaleString('ru-RU')} г`).join('; ') + '.';
-    card.append(title, meta, ingredients);
-    list.append(card);
-  });
+  if (recipes.some(recipe => recipe.id === selectedId)) savedRecipeSelect.value = selectedId;
+  renderSavedRecipeDetails();
+}
+
+// Показывает состав только выбранного сохранённого рецепта.
+function renderSavedRecipeDetails() {
+  const details = document.getElementById('saved-recipe-details');
+  details.replaceChildren();
+  const recipe = recipeById.get(savedRecipeSelect.value);
+  if (!recipe) return;
+
+  const card = document.createElement('article');
+  card.className = 'custom-recipe-card mt-4 min-w-0 rounded-large border border-solid border-outline bg-surface p-4 wrap-anywhere [&>p]:mt-2 [&>p]:mx-0 [&>p]:mb-0 [&>p]:text-[13px] [&>p]:leading-[1.7]';
+  const title = document.createElement('h3');
+  title.className = 'm-0 text-[17px]';
+  title.textContent = recipe.name;
+  const meta = document.createElement('p');
+  meta.className = 'text-on-surface-variant';
+  meta.textContent = 'Состав на 1 порцию';
+  const ingredients = document.createElement('p');
+  ingredients.textContent = Object.entries(recipe.ingredients).map(([id, grams]) => `${PRODUCTS[id][0]} — ${grams.toLocaleString('ru-RU')} г`).join('; ') + '.';
+  card.append(title, meta, ingredients);
+  details.append(card);
 }
 
 // Обрабатывает отправку формы и сохраняет рецепт после проверки.
@@ -1874,7 +1885,8 @@ function submitCustomRecipe(event) {
   document.querySelector('#ingredient-rows').replaceChildren();
   addIngredientRow();
   const feedback = document.querySelector('#recipe-feedback');
-  feedback.textContent = saved ? `Рецепт «${result.recipe.name}» сохранён. Выбери его в меню в категории «${CATEGORIES.find(([id]) => id === result.recipe.category)[1]}».` : `Рецепт «${result.recipe.name}» добавлен только в текущее окно. Браузер не дал сохранить его после обновления страницы.`;
+  const categoryName = CATEGORIES.find(([id]) => id === result.recipe.category)[1];
+  feedback.textContent = saved ? `Рецепт сохранён. Он доступен в меню в категории «${categoryName}».` : 'Рецепт доступен только до обновления страницы: браузер не сохранил его.';
   feedback.hidden = false;
   document.querySelector('#recipe-name').focus();
 }
@@ -1980,9 +1992,29 @@ buildRecipeReference();
 renderShopping();
 refreshProducts();
 renderCustomRecipes();
+savedRecipeSelect.addEventListener('change', renderSavedRecipeDetails);
 addIngredientRow();
 document.querySelector('#add-ingredient').addEventListener('click', () => addIngredientRow().focus());
 document.querySelector('#recipe-form').addEventListener('submit', submitCustomRecipe);
+
+const recipeToolButtons = document.getElementById('recipe-tools').querySelectorAll('button');
+
+// Показывает выбранную форму под рядом кнопок.
+function showRecipeTool(editorId) {
+  for (const button of recipeToolButtons) {
+    const panelId = button.getAttribute('aria-controls');
+    const expanded = panelId === editorId;
+    document.getElementById(panelId).hidden = !expanded;
+    button.setAttribute('aria-expanded', String(expanded));
+  }
+}
+
+for (const button of recipeToolButtons) {
+  button.addEventListener('click', () => {
+    const expanded = button.getAttribute('aria-expanded') === 'true';
+    showRecipeTool(expanded ? null : button.getAttribute('aria-controls'));
+  });
+}
 
 const feedbackNameInput = document.getElementById('feedback-name');
 const feedbackEmailInput = document.getElementById('feedback-email');
