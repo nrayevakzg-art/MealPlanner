@@ -50,6 +50,13 @@
       --shadow-level-3: 0 1px 3px #0000004d, 0 4px 8px 3px #00000026;
       --shadow-level-4: 0 2px 3px #0000004d, 0 6px 10px 4px #00000026;
       --shadow-level-5: 0 4px 4px #0000004d, 0 8px 12px 6px #00000026;
+
+      --animate-tip-appear: tip-appear 450ms ease-out both;
+
+      @keyframes tip-appear {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
     }
   </style>
   <script src="data/nutrition.js" defer></script>
@@ -67,7 +74,15 @@
         <p class="m-0 mb-[15px] text-label font-bold tracking-[2.5px] text-primary">ДОМАШНЯЯ КУХНЯ · ПЛАН НА НЕДЕЛЮ</p>
         <h1 id="title" class="m-0 mb-4 border-0 border-b-2 border-solid border-primary pb-5 font-editorial text-display font-bold tracking-[-2.5px] text-on-surface [@media(max-width:600px)]:mb-[13px] [@media(max-width:600px)]:pb-4 [@media(max-width:600px)]:text-display-mobile [@media(max-width:600px)]:tracking-[-1.5px]">Меню на <em class="block font-normal text-primary [@media(max-width:600px)]:inline">неделю</em></h1>
         <p id="greeting" class="m-0 mb-2 font-editorial text-title font-bold text-primary"></p>
-        <p id="daily-tip" class="m-0 mb-4 text-body leading-[1.6] text-on-surface-variant"></p>
+        <div id="daily-tip-message" class="mb-4 max-w-[430px] motion-safe:animate-tip-appear" hidden>
+          <div class="flex items-start gap-4">
+            <span class="grid size-10 shrink-0 place-items-center rounded-full-card bg-primary-container text-title" aria-hidden="true">🐱</span>
+            <div class="relative min-w-0 rounded-large bg-surface-container px-4 py-2 shadow-level-1 before:absolute before:top-2 before:-left-2 before:size-2 before:bg-surface-container before:[clip-path:polygon(0_0,100%_0,100%_100%)] before:content-['']">
+              <p class="m-0 text-label font-bold text-primary">Совет дня от Котика</p>
+              <p id="daily-tip" class="m-0 text-body leading-[1.6] text-on-surface"></p>
+            </div>
+          </div>
+        </div>
         <p class="m-0 mb-5 max-w-[430px] font-editorial text-title text-primary italic [@media(600px<width<=800px)]:text-[18px] [@media(max-width:600px)]:max-w-[340px] [@media(max-width:600px)]:text-[20px]">Чтобы не болела голова, что приготовить сегодня</p>
         <p class="m-0 text-body leading-[1.6] text-on-surface-variant">Собери меню для всей семьи.<br>А мы посчитаем, сколько продуктов купить.</p>
       </div>

@@ -1778,7 +1778,8 @@ function showGreeting() {
   const tipIndex = Math.floor(Math.random() * tips.length);
 
   document.querySelector('#greeting').textContent = greeting;
-  document.querySelector('#daily-tip').textContent = 'Совет дня — ' + tips[tipIndex];
+  document.querySelector('#daily-tip').textContent = tips[tipIndex];
+  document.querySelector('#daily-tip-message').hidden = false;
 }
 
 document.addEventListener('pointermove', moveDishPointer, {passive:false});
