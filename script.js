@@ -1755,6 +1755,32 @@ function submitCustomRecipe(event) {
   document.querySelector('#recipe-name').focus();
 }
 
+// Показывает приветствие по местному времени и случайный совет.
+function showGreeting() {
+  const hour = new Date().getHours();
+  let greeting;
+
+  if (hour < 12) {
+    greeting = 'Доброе утро';
+  } else if (hour < 18) {
+    greeting = 'Добрый день';
+  } else {
+    greeting = 'Добрый вечер';
+  }
+
+  const tips = [
+    'Начни планировать неделю с ужинов.',
+    'Выбери быстрые блюда для занятых дней.',
+    'Укажи число людей, чтобы посчитать порции.',
+    'Отметь в списке покупок продукты, которые уже есть дома.',
+    'Добавь любимое блюдо в свои рецепты.'
+  ];
+  const tipIndex = Math.floor(Math.random() * tips.length);
+
+  document.querySelector('#greeting').textContent = greeting;
+  document.querySelector('#daily-tip').textContent = 'Совет дня — ' + tips[tipIndex];
+}
+
 document.addEventListener('pointermove', moveDishPointer, {passive:false});
 document.addEventListener('pointerup', finishDishPointer);
 document.addEventListener('pointercancel', finishDishPointer);
@@ -1781,6 +1807,7 @@ peopleInput.addEventListener('input', () => {
   renderShopping();
 });
 
+showGreeting();
 loadState();
 peopleInput.value = state.people;
 const calorieLimitInput = document.querySelector('#calorie-limit');
