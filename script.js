@@ -560,6 +560,17 @@ function buildWeek() {
     number.textContent = String(index + 1).padStart(2, '0');
     number.setAttribute('aria-hidden', 'true');
     heading.append(title, number);
+    const moveToDay = document.createElement('button');
+    moveToDay.type = 'button';
+    moveToDay.id = `move-to-day-${index}`;
+    moveToDay.className = `${OUTLINED_BUTTON} move-to-day mt-2 w-full min-w-11 wrap-anywhere md:hidden group-data-[day-open=true]/day:hidden`;
+    moveToDay.textContent = `Сюда: ${day}`;
+    moveToDay.hidden = true;
+    moveToDay.addEventListener('click', () => {
+      if (!activeMoveKey) return;
+      const targetKey = defaultMoveTarget(activeMoveKey, index);
+      if (targetKey) moveControls.get(activeMoveKey).chooseTarget(targetKey);
+    });
     // Добавляет поле выбора блюда с порцией и КБЖУ.
     const renderField = (container, key, mealLabel, category, labelText, legacy = false) => {
       const field = document.createElement('div');
@@ -784,7 +795,7 @@ function buildWeek() {
     nutrition.id = `nutrition-day-${index}`;
     nutrition.setAttribute('aria-live', 'polite');
     content.append(mealSections, snackSection, nutrition);
-    card.append(heading, content);
+    card.append(heading, moveToDay, content);
     setDayExpanded(card, openDays.has(card.dataset.day));
     week.append(card);
     renderDayNutrition(index);
@@ -801,6 +812,7 @@ function setDayExpanded(card, expanded) {
 function closeMovePanels() {
   stopDishDrag();
   activeMoveKey = null;
+  document.querySelectorAll('.move-to-day').forEach(button => { button.hidden = true; });
   for (const {button, field, card} of moveTargets.values()) {
     button.hidden = true;
     field.classList.remove('move-source', 'move-destination', 'drag-over');
@@ -984,7 +996,7 @@ function addMoveControls(field, key, sourceDay, labelText, card) {
     expected = null;
     confirm.hidden = true;
     replace.hidden = true;
-    preview.textContent = 'Выбери место кнопкой «Сюда». Если оно занято, появятся замена и доступный обмен.';
+    preview.textContent = 'Выбери день или приём пищи кнопкой «Сюда». Если место занято, появятся замена и доступный обмен.';
     panel.hidden = dragging;
     button.setAttribute('aria-expanded', String(!dragging));
     for (const [targetKey, target] of moveTargets) {
@@ -993,12 +1005,15 @@ function addMoveControls(field, key, sourceDay, labelText, card) {
       target.field.classList.toggle('move-source', targetKey === key);
       target.field.classList.toggle('move-destination', available);
     }
-    document.querySelectorAll('.meal-section').forEach(section => {
-      if (!dragging && !section.open) {
+    if (!dragging) {
+      DAYS.forEach((day, index) => {
+        document.getElementById(`move-to-day-${index}`).hidden = !defaultMoveTarget(key, index);
+      });
+      document.querySelectorAll('.meal-section:not([open])').forEach(section => {
         section.dataset.moveOpened = 'true';
         section.open = true;
-      }
-    });
+      });
+    }
   }
   button.addEventListener('click', () => {
     if (Date.now() < ignoreMoveClickUntil) return;
@@ -1671,7 +1686,7 @@ function addIngredientRow() {
   const row = document.createElement('div');
   row.className = 'ingredient-row border-0 border-t border-solid border-outline/55 py-[18px]';
   const fields = document.createElement('div');
-  fields.className = 'grid grid-cols-[2fr_1.3fr_1fr_auto] items-start gap-3 [@media(520px<width<=900px)]:grid-cols-[1fr_1fr] [@media(max-width:520px)]:grid-cols-[1fr]';
+  fields.className = 'grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1.3fr_1fr_auto]';
   const name = document.createElement('input');
   name.id = `ingredient-${index}-name`;
   name.type = 'text';
@@ -1723,7 +1738,7 @@ function addIngredientRow() {
   createRecipeField('Вес, г', grams, fields);
   const remove = document.createElement('button');
   remove.type = 'button';
-  remove.className = `${OUTLINED_BUTTON} mt-[22px] [@media(max-width:900px)]:justify-self-start [@media(max-width:520px)]:mt-0`;
+  remove.className = `${OUTLINED_BUTTON} sm:justify-self-start lg:mt-[22px]`;
   remove.textContent = 'Убрать';
   remove.setAttribute('aria-label', `Убрать ингредиент ${index}`);
   remove.addEventListener('click', () => {
