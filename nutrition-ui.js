@@ -10,10 +10,6 @@ const nutritionFraction = document.querySelector('#nutrition-fraction');
 const nutritionGroup = document.querySelector('#nutrition-group');
 const nutritionEntry = document.querySelector('#nutrition-entry');
 
-function nutritionNumber(text) {
-  const trimmed = text.trim().replace(',', '.');
-  return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(trimmed) ? Number(trimmed) : NaN;
-}
 function showNutritionProduct() {
   const name = cleanName(nutritionProduct.value);
   const id = findProduct(name);

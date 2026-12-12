@@ -171,6 +171,12 @@ function isRecord(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
+// Читает десятичное число из поля КБЖУ с точкой или запятой.
+function nutritionNumber(text) {
+  const trimmed = text.trim().replace(',', '.');
+  return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(trimmed) ? Number(trimmed) : NaN;
+}
+
 // Проверяет значения КБЖУ и основу веса продукта.
 function validNutrition(value) {
   return isRecord(value) && ['kcal', 'protein', 'fat', 'carbs'].every(key => typeof value[key] === 'number' && Number.isFinite(value[key]) && value[key] >= 0) &&
@@ -1614,8 +1620,7 @@ function createSnackEditor(key) {
     const hasNutrition = keys.some(id => inputs[id].value.trim() !== '');
     const nutrition = {basis:'whole', fraction:1};
     for (const id of keys) {
-      const raw = inputs[id].value.trim().replace(',', '.');
-      nutrition[id] = raw === '' ? NaN : Number(raw);
+      nutrition[id] = nutritionNumber(inputs[id].value);
     }
     const nutritionValid = !hasNutrition || validNutrition(nutrition);
     for (const id of keys) setFieldError(inputs[id], nutritionValid ? '' : 'Укажи все 4 значения: числа от 0, до 1000 ккал и сумма БЖУ до 100 г.');
