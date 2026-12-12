@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru" class="scheme-dark bg-surface hero-glow text-on-surface">
+<html lang="ru" class="scheme-light bg-page hero-glow text-on-surface">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Меню дома — план на неделю</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
@@ -13,19 +13,21 @@
     @import "tailwindcss/utilities.css" layer(utilities);
 
     @theme {
-      --color-primary: #e6b77b;
-      --color-on-primary: #26180d;
-      --color-primary-container: #344b3e;
-      --color-on-primary-container: #f6efe3;
-      --color-surface: #111e19;
-      --color-surface-container: #1b2d24;
-      --color-surface-container-high: #263b30;
-      --color-on-surface: #f6efe3;
-      --color-on-surface-variant: #c2d0c4;
-      --color-outline: #829b8b;
-      --color-error: #ffb4a9;
-      --color-error-container: #4e2429;
-      --color-on-error-container: #ffe3df;
+      --color-page: #d8e2d6;
+      --color-page-glow: #cbdacb;
+      --color-primary: #70451e;
+      --color-on-primary: #fff9ee;
+      --color-primary-container: #d7e6d6;
+      --color-on-primary-container: #294333;
+      --color-surface: #f8f7ef;
+      --color-surface-container: #ebf0e8;
+      --color-surface-container-high: #e0e9dc;
+      --color-on-surface: #21362a;
+      --color-on-surface-variant: #45584b;
+      --color-outline: #687b6d;
+      --color-error: #902c35;
+      --color-error-container: #f8e3e1;
+      --color-on-error-container: #642029;
 
       --font-ui: Arial, Helvetica, sans-serif;
       --font-editorial: Georgia, "Times New Roman", serif;
@@ -63,7 +65,7 @@
     }
 
     @utility hero-glow {
-      background-image: radial-gradient(ellipse 64rem 40rem at 72% 9rem, var(--color-surface-container-high), transparent);
+      background-image: radial-gradient(ellipse 64rem 40rem at 72% 9rem, var(--color-page-glow), transparent);
       background-repeat: no-repeat;
     }
 
@@ -94,13 +96,13 @@
   <script src="nutrition-ui.js" defer></script>
 </head>
 <body class="[&_button:is(.bg-primary,.bg-surface,.bg-surface-container,[aria-pressed=true]):not(.move-button)]:button-depth">
-  <header class="m-auto flex min-h-16 max-w-[1240px] items-center justify-between border-0 border-b border-solid border-outline/50 px-4 py-2 md:min-h-[72px] md:py-3 [@media(520px<width<=800px)]:px-6 [@media(width>800px)]:px-10">
+  <header class="m-auto flex min-h-16 max-w-[1240px] items-center justify-between border-0 border-b border-solid border-outline/50 bg-surface px-4 py-2 md:min-h-[72px] md:py-3 [@media(520px<width<=800px)]:px-6 [@media(width>800px)]:px-10">
     <a class="inline-flex min-h-11 items-center rounded-small font-editorial text-[24px] leading-none font-bold tracking-tight whitespace-nowrap text-on-surface no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary" href="#">меню<span class="font-normal italic">дома</span><span class="ml-2 text-label text-primary" aria-hidden="true">●</span></a>
     <span class="font-editorial text-body text-on-surface-variant italic [@media(max-width:800px)]:hidden">Меньше забот. Больше времени вместе.</span>
   </header>
-  <main>
+  <main class="pb-6">
     <section class="grid min-w-0 grid-cols-1 items-center gap-6 py-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-8 md:py-12 lg:gap-12" aria-labelledby="title">
-      <div class="min-w-0">
+      <div class="min-w-0 rounded-extra-large bg-surface p-4 shadow-level-1 md:rounded-full-card md:p-8">
         <p class="m-0 mb-4 text-label font-bold tracking-[0.14em] text-primary">ДОМАШНЯЯ КУХНЯ · ПЛАН НА НЕДЕЛЮ</p>
         <h1 id="title" class="m-0 mb-4 font-editorial text-display-mobile font-bold tracking-tight text-on-surface after:mt-4 after:block after:h-0.5 after:w-16 after:bg-primary after:content-[''] md:text-display">Меню на <em class="block font-normal">неделю</em></h1>
         <p id="greeting" class="m-0 mb-2 font-editorial text-title font-bold text-primary"></p>
@@ -126,7 +128,7 @@
       <div><h2 id="family-title" class="m-0 mb-2 font-editorial text-[23px] font-bold">Сколько вас за столом?</h2><p id="family-help" class="m-0 text-[13px] leading-[1.6] text-on-surface-variant">По 1 порции каждого выбранного блюда на человека.</p></div>
       <div class="flex-[0_0_200px] [@media(520px<width<=800px)]:basis-[150px] [@media(max-width:520px)]:basis-auto"><label class="mb-[7px] block text-[12px] text-on-surface" for="people">Количество людей</label><input id="people" class="w-full min-w-0 rounded-medium border border-solid border-outline bg-surface font-ui text-on-surface h-[46px] px-[14px] py-2 text-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-invalid:border-error aria-invalid:bg-error-container aria-invalid:text-on-error-container aria-invalid:focus-visible:outline-error" type="number" min="1" step="1" value="1" inputmode="numeric" aria-describedby="family-help people-error"><p id="people-error" class="m-0 mt-[6px] text-[13px] leading-[1.6] text-error" role="alert" hidden>Введи целое число от 1 до 100.</p></div>
     </section>
-    <section id="my-recipes" class="custom-recipes mt-11 [@media(max-width:520px)]:mt-[34px]" aria-labelledby="recipes-title">
+    <section id="my-recipes" class="custom-recipes mt-11 rounded-large bg-surface p-4 shadow-level-1 md:p-6 [@media(max-width:520px)]:mt-[34px]" aria-labelledby="recipes-title">
       <div class="flex items-end justify-between gap-[18px] [@media(max-width:520px)]:flex-col [@media(max-width:520px)]:items-start [@media(max-width:520px)]:gap-[14px]"><div><p class="m-0 mb-[10px] text-label font-bold tracking-[2px] text-primary">СЕМЕЙНАЯ КНИГА РЕЦЕПТОВ</p><h2 id="recipes-title" class="m-0 font-editorial text-headline font-normal tracking-[-.7px] [@media(max-width:600px)]:text-[30px]">Свои рецепты</h2></div></div>
       <p class="mt-4 mb-6 text-[14px] leading-[1.6] text-on-surface-variant [@media(max-width:520px)]:text-[13px]">Добавь любимое блюдо — оно появится в меню. Укажи вес каждого продукта на 1 порцию, до приготовления.</p>
       <div id="recipe-tools" class="grid gap-3 md:grid-cols-2">
@@ -180,7 +182,7 @@
         <div id="saved-recipe-details"></div>
       </details>
     </section>
-    <section aria-labelledby="week-title" class="mt-[50px] [@media(max-width:520px)]:mt-[35px]">
+    <section aria-labelledby="week-title" class="mt-[50px] rounded-large bg-surface p-4 shadow-level-1 md:p-6 [@media(max-width:520px)]:mt-[35px]">
       <p class="m-0 mb-[10px] text-label font-bold tracking-[2px] text-primary">01 / ПЛАНИРУЕМ</p>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 id="week-title" class="m-0 font-editorial text-headline font-normal tracking-[-.7px] [@media(max-width:600px)]:text-[30px]">Меню на неделю</h2>
@@ -199,21 +201,30 @@
         <p id="menu-feedback" class="rounded-large bg-primary-container px-[18px] py-[14px] text-[14px] leading-[1.6] text-on-primary-container" role="status" hidden></p>
       </div>
     </section>
-    <section class="mt-[54px] border-0 border-t border-solid border-outline pt-[35px] [@media(max-width:520px)]:mt-[38px] [@media(max-width:520px)]:pt-7" aria-labelledby="shopping-title">
-      <div class="flex items-end justify-between gap-[18px] [@media(max-width:520px)]:flex-col [@media(max-width:520px)]:items-start [@media(max-width:520px)]:gap-[14px]"><div><p class="m-0 mb-[10px] text-label font-bold tracking-[2px] text-primary">02 / ПОКУПАЕМ</p><h2 id="shopping-title" class="m-0 font-editorial text-headline font-normal tracking-[-.7px] [@media(max-width:600px)]:text-[30px]">Итого нужно купить</h2></div><span class="rounded-small border border-solid border-outline bg-primary-container p-2 text-label tracking-[1px] whitespace-nowrap text-on-primary-container [@media(max-width:520px)]:self-start">НА ВСЮ НЕДЕЛЮ</span></div>
-      <p class="mt-4 mb-6 text-[14px] leading-[1.6] text-on-surface-variant [@media(max-width:520px)]:text-[13px]">Одинаковые ингредиенты уже сложены. Все количества — в граммах.</p>
-      <p id="shopping-status" class="sr-only" role="status" aria-live="polite"></p>
-      <p id="shopping-count" class="m-0 mb-[18px] font-bold wrap-anywhere" hidden></p>
-      <div id="shopping-list"></div>
-      <div class="mt-6 rounded-large border border-solid border-outline bg-surface-container p-[22px] [@media(max-width:520px)]:p-[18px]" aria-label="Сохранить и отправить список покупок">
-        <div class="mb-[14px] flex flex-wrap gap-3 [@media(max-width:520px)]:flex-col [@media(max-width:520px)]:[&>button]:w-full">
-          <button id="download-pdf" class="min-h-11 rounded-medium border border-solid font-ui text-[14px] leading-[1.4] enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default px-[15px] py-[10px] border-primary bg-primary text-on-primary enabled:hover:bg-on-primary-container enabled:active:bg-primary enabled:active:shadow-level-1 disabled:border-outline disabled:bg-surface-container disabled:text-on-surface-variant" type="button">Скачать PDF</button>
-          <button id="share-pdf" class="min-h-11 rounded-medium border border-solid font-ui text-[14px] leading-[1.4] enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default px-[15px] py-[10px] border-outline bg-surface text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container disabled:border-outline disabled:bg-surface-container disabled:text-on-surface-variant" type="button" aria-describedby="export-hint">Отправить PDF</button>
-        </div>
-        <p id="export-hint" class="m-0 text-[13px] leading-[1.6] text-on-surface-variant">В PDF попадёт только то, что осталось купить, по категориям. Для отправки выбери WhatsApp в меню «Поделиться». Если его нет, скачай PDF и прикрепи в WhatsApp как документ.</p>
-        <p id="export-feedback" class="m-0 mt-[14px] text-[14px] leading-[1.6] wrap-anywhere text-on-surface-variant" role="status" aria-live="polite" hidden></p>
+    <section class="mt-[54px] rounded-large bg-surface p-4 shadow-level-1 md:p-6 [@media(max-width:520px)]:mt-[38px]" aria-labelledby="shopping-title">
+      <p class="m-0 mb-[10px] text-label font-bold tracking-[2px] text-primary">02 / ПОКУПАЕМ</p>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 id="shopping-title" class="m-0 font-editorial text-headline font-normal tracking-[-.7px] [@media(max-width:600px)]:text-[30px]">Итого нужно купить</h2>
+        <button id="shopping-toggle" type="button" class="min-h-11 cursor-pointer rounded-medium border border-solid border-outline bg-surface px-4 py-2 font-ui text-body text-primary hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-controls="shopping-content" aria-expanded="true">Свернуть</button>
       </div>
-      <details class="mt-[23px] text-[13px] leading-[1.7] text-on-surface-variant [&_h3]:mt-5 [&_h3]:mb-1 [&_h3]:text-[14px] [&_h3]:text-on-surface [&_p]:my-2"><summary class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary flex w-fit cursor-pointer items-center underline underline-offset-4 before:mr-2 before:content-['＋'] [details[open]>&]:before:content-['−']">Как рассчитан вес продуктов</summary><p>В основе — примерные домашние рецепты и твои рецепты, если ты их добавишь. На каждого человека заложена выбранная порция каждого блюда. Это вес сырых продуктов для закупки; овощи во встроенных рецептах указаны до очистки. Потери при приготовлении и размер порций могут отличаться у тебя дома. Вес не округляется до упаковок, запасы дома не вычитаются. Яйца и жидкости тоже указаны в граммах. Питьевая вода во встроенных рецептах в закупку не включена.</p><div id="recipe-reference" class="wrap-anywhere"></div></details>
+      <div id="shopping-content">
+        <div class="mt-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+          <p class="m-0 text-[14px] leading-[1.6] text-on-surface-variant [@media(max-width:520px)]:text-[13px]">Одинаковые ингредиенты уже сложены. Все количества — в граммах.</p>
+          <span class="rounded-small border border-solid border-outline bg-primary-container p-2 text-label tracking-[1px] whitespace-nowrap text-on-primary-container">НА ВСЮ НЕДЕЛЮ</span>
+        </div>
+        <p id="shopping-status" class="sr-only" role="status" aria-live="polite"></p>
+        <p id="shopping-count" class="m-0 mb-[18px] font-bold wrap-anywhere" hidden></p>
+        <div id="shopping-list"></div>
+        <div class="mt-6 rounded-large border border-solid border-outline bg-surface-container p-[22px] [@media(max-width:520px)]:p-[18px]" aria-label="Сохранить и отправить список покупок">
+          <div class="mb-[14px] flex flex-wrap gap-3 [@media(max-width:520px)]:flex-col [@media(max-width:520px)]:[&>button]:w-full">
+            <button id="download-pdf" class="min-h-11 rounded-medium border border-solid font-ui text-[14px] leading-[1.4] enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default px-[15px] py-[10px] border-primary bg-primary text-on-primary enabled:hover:bg-on-primary-container enabled:active:bg-primary enabled:active:shadow-level-1 disabled:border-outline disabled:bg-surface-container disabled:text-on-surface-variant" type="button">Скачать PDF</button>
+            <button id="share-pdf" class="min-h-11 rounded-medium border border-solid font-ui text-[14px] leading-[1.4] enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default px-[15px] py-[10px] border-outline bg-surface text-primary enabled:hover:bg-primary-container enabled:active:bg-surface-container disabled:border-outline disabled:bg-surface-container disabled:text-on-surface-variant" type="button" aria-describedby="export-hint">Отправить PDF</button>
+          </div>
+          <p id="export-hint" class="m-0 text-[13px] leading-[1.6] text-on-surface-variant">В PDF попадёт только то, что осталось купить, по категориям. Для отправки выбери WhatsApp в меню «Поделиться». Если его нет, скачай PDF и прикрепи в WhatsApp как документ.</p>
+          <p id="export-feedback" class="m-0 mt-[14px] text-[14px] leading-[1.6] wrap-anywhere text-on-surface-variant" role="status" aria-live="polite" hidden></p>
+        </div>
+        <details class="mt-[23px] text-[13px] leading-[1.7] text-on-surface-variant [&_h3]:mt-5 [&_h3]:mb-1 [&_h3]:text-[14px] [&_h3]:text-on-surface [&_p]:my-2"><summary class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary flex w-fit cursor-pointer items-center underline underline-offset-4 before:mr-2 before:content-['＋'] [details[open]>&]:before:content-['−']">Как рассчитан вес продуктов</summary><p>В основе — примерные домашние рецепты и твои рецепты, если ты их добавишь. На каждого человека заложена выбранная порция каждого блюда. Это вес сырых продуктов для закупки; овощи во встроенных рецептах указаны до очистки. Потери при приготовлении и размер порций могут отличаться у тебя дома. Вес не округляется до упаковок, запасы дома не вычитаются. Яйца и жидкости тоже указаны в граммах. Питьевая вода во встроенных рецептах в закупку не включена.</p><div id="recipe-reference" class="wrap-anywhere"></div></details>
+      </div>
     </section>
     <section class="mt-12 rounded-large border border-solid border-outline bg-surface-container p-6 shadow-level-1 [@media(max-width:520px)]:p-4" aria-labelledby="feedback-title">
       <h2 id="feedback-title" class="m-0 mb-4 font-editorial text-title font-bold">Обратная связь</h2>
@@ -242,7 +253,7 @@
       </form>
       <p id="feedback-status" class="m-0 text-body text-primary not-empty:mt-4" role="status"></p>
     </section>
-    <footer class="mt-[52px] flex items-center justify-between gap-5 border-0 border-t border-solid border-outline pt-[27px] pb-[35px] [@media(max-width:520px)]:mt-9"><span class="text-[21px] font-extrabold tracking-[-1.1px] text-primary [@media(max-width:520px)]:text-[19px]">меню<span class="font-normal">дома</span></span><p class="m-0 text-right text-[12px] leading-[1.7] text-on-surface-variant [@media(max-width:520px)]:text-label">Планы сохраняются в этом браузере.<br>Твоё меню остаётся у тебя.</p></footer>
+    <footer class="mt-[52px] flex items-center justify-between gap-5 rounded-large bg-surface p-4 shadow-level-1 md:p-6 [@media(max-width:520px)]:mt-9"><span class="text-[21px] font-extrabold tracking-[-1.1px] text-primary [@media(max-width:520px)]:text-[19px]">меню<span class="font-normal">дома</span></span><p class="m-0 text-right text-[12px] leading-[1.7] text-on-surface-variant [@media(max-width:520px)]:text-label">Планы сохраняются в этом браузере.<br>Твоё меню остаётся у тебя.</p></footer>
   </main>
 </body>
 </html>

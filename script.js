@@ -1217,7 +1217,7 @@ function renderShopping() {
     return;
   }
   const grid = document.createElement('div');
-  grid.className = 'shopping-grid grid grid-cols-2 gap-[18px] [@media(max-width:520px)]:grid-cols-1';
+  grid.className = 'shopping-grid grid grid-cols-2 gap-[18px] [@media(max-width:520px)]:grid-cols-1 [@media(min-width:1100px)]:grid-cols-3';
   GROUP_ORDER.forEach(groupIndex => {
     const group = GROUPS[groupIndex];
     const entries = Object.entries(totals).filter(([id]) => PRODUCTS[id][1] === groupIndex).sort(([a], [b]) => PRODUCTS[a][0].localeCompare(PRODUCTS[b][0], 'ru'));
@@ -1904,21 +1904,19 @@ nextTipButton.addEventListener('click', showNextTip);
 
 const weekMenuToggle = document.getElementById('week-menu-toggle');
 const weekMenuContent = document.getElementById('week-menu-content');
+const shoppingToggle = document.getElementById('shopping-toggle');
+const shoppingContent = document.getElementById('shopping-content');
 
-// Сворачивает или разворачивает содержимое меню на неделю.
-function toggleWeekMenu() {
-  if (weekMenuContent.hidden) {
-    weekMenuContent.hidden = false;
-    weekMenuToggle.textContent = 'Свернуть';
-    weekMenuToggle.setAttribute('aria-expanded', 'true');
-  } else {
-    weekMenuContent.hidden = true;
-    weekMenuToggle.textContent = 'Развернуть';
-    weekMenuToggle.setAttribute('aria-expanded', 'false');
-  }
+// Меняет видимость раздела и обновляет подпись и состояние его кнопки.
+function toggleSection(button, content) {
+  const expanded = content.hidden;
+  content.hidden = !expanded;
+  button.textContent = expanded ? 'Свернуть' : 'Развернуть';
+  button.setAttribute('aria-expanded', String(expanded));
 }
 
-weekMenuToggle.addEventListener('click', toggleWeekMenu);
+weekMenuToggle.addEventListener('click', () => toggleSection(weekMenuToggle, weekMenuContent));
+shoppingToggle.addEventListener('click', () => toggleSection(shoppingToggle, shoppingContent));
 
 document.addEventListener('pointermove', moveDishPointer, {passive:false});
 document.addEventListener('pointerup', finishDishPointer);
