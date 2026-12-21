@@ -1,3 +1,6 @@
+import { useMove } from './useMove'
+import MoveDialog from './components/MoveDialog'
+import ShoppingList from './components/ShoppingList'
 import NutritionGuide from './components/NutritionGuide'
 import RecipeField from './components/RecipeField'
 import { calculateDish } from './nutrition'
@@ -29,6 +32,17 @@ export default function App() {
   const [editor, setEditor] = useState(null)
   const [savedId, setSavedId] = useState('')
   const products = { ...PRODUCTS, ...planner.customProducts }
+  const byId = new Map(recipes.map(recipe => [recipe.id, recipe]))
+  const move = useMove(planner, byId, update)
+  const totals = calculateShopping(byId, planner.menu, planner.people, planner.portions)
+
+  function toggleProduct(id, grams) {
+    const haveProducts = { ...planner.haveProducts }
+    if (haveProducts[id]) delete haveProducts[id]
+    else haveProducts[id] = grams
+    update({ ...planner, haveProducts })
+  }
+
   const selected = Object.keys(planner.menu)
   const extra = selected.filter(key => key.includes('-extra-') || key.split('-').length === 2)
   const capacity = DAYS.length * (1 + 2 * CATEGORIES.length) + extra.length + Object.values(planner.snackSlots).flat().length
@@ -37,7 +51,7 @@ export default function App() {
   const [limit, setLimit] = useState(String(planner.calorieLimit ?? ''))
   const limitValid = limit === '' || validLimit(limit)
   const dishes = Object.fromEntries(selected.map(key => {
-    const recipe = recipes.find(item => item.id === planner.menu[key])
+    const recipe = byId.get(planner.menu[key])
     return [key, calculateDish(recipe, planner.portions[key] ?? 100, products, planner.customNutrition)]
   }))
 
@@ -75,6 +89,7 @@ export default function App() {
     const totals = calculateShopping(byId, next.menu, next.people, next.portions)
     const haveProducts = Object.fromEntries(Object.entries(next.haveProducts).filter(([id, weight]) => totals[id] === weight))
     const updated = { ...next, haveProducts }
+    move.cancel()
     setPlanner(updated)
     setMessage(initial.readOnly ? '' : savePlanner(updated))
     return true
@@ -156,14 +171,23 @@ export default function App() {
               placeholder="Без лимита" onChange={changeLimit} error={!limitValid && 'Введи целое число от 1 до 100000 или очисти поле.'} />
             <p className="text-sm">КБЖУ рассчитаны примерно на 1 человека по сырым ингредиентам. Количество людей влияет только на закупку.</p>
           </div>}
+          {move.target && <MoveDialog move={move} />}
+          {expanded && selected.length > 0 && <div className="mb-4 flex flex-wrap items-center gap-2 wrap-anywhere">
+            {move.source ? <>
+              <p role="status">Переносим «{move.recipe(move.source).name}». Нажми «Сюда» в нужном месте.</p>
+              <Button variant="outline" className="min-h-11" onClick={move.cancel}>Отмена</Button>
+            </> : <p>Зажми и перетащи название блюда или нажми на него и выбери «Сюда».</p>}
+          </div>}
           <div id="week" className={expanded ? 'grid items-start gap-4 md:grid-cols-2 lg:grid-cols-4' : 'hidden'}>
             {DAYS.map((name, day) => (
-              <DayCard key={name} name={name} day={day} menu={planner.menu} recipes={recipes} onSelect={selectDish}
+              <DayCard move={move} key={name} name={name} day={day} menu={planner.menu} recipes={recipes} onSelect={selectDish}
                 nutrition={{ dishes, onChange: changePortion, limit: limitValid ? planner.calorieLimit : null }}
                 slots={planner.snackSlots[day] ?? []} onSlots={changeSlots} onCreate={setEditor} />
             ))}
           </div>
         </section>
+        <ShoppingList totals={totals} products={products} recipes={recipes} have={planner.haveProducts}
+          invalid={invalid} onToggle={toggleProduct} />
       </div>
     </main>
   )

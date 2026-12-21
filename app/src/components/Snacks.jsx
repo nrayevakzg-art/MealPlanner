@@ -1,9 +1,10 @@
+import MoveDish from './MoveDish'
 import Portion from './Portion'
 import { Button } from './ui/button'
 import { SNACK_RECIPES } from '../catalog'
 import RecipeField from './RecipeField'
 
-export default function Snacks({ nutrition, day, slots, menu, recipes, onSelect, onSlots, onCreate }) {
+export default function Snacks({ move, nutrition, day, slots, menu, recipes, onSelect, onSlots, onCreate }) {
   const options = recipes.filter(recipe => SNACK_RECIPES.has(recipe.id) || recipe.snack)
 
   function add() {
@@ -19,7 +20,7 @@ export default function Snacks({ nutrition, day, slots, menu, recipes, onSelect,
         const value = menu[key] ?? ''
         const previous = value && !options.some(recipe => recipe.id === value) && recipes.find(recipe => recipe.id === value)
         return (
-          <div key={key}>
+          <div key={key} data-slot-key={key} className="data-over:ring-2 data-over:ring-primary">
             <RecipeField id={key} label={'Перекус ' + (index + 1)} value={value}
               onChange={id => id === 'add' ? onCreate(key) : onSelect(key, id)}>
               <option value="">Не выбрано</option>
@@ -27,7 +28,8 @@ export default function Snacks({ nutrition, day, slots, menu, recipes, onSelect,
               {previous && <option value={value}>{previous.name}</option>}
               <option value="add">+ Добавить свой перекус</option>
             </RecipeField>
-            <Portion slot={key} nutrition={nutrition} title={'Перекус ' + (index + 1) + ' на 1 человека'} />
+            <MoveDish slot={key} move={move} />
+          <Portion slot={key} nutrition={nutrition} title={'Перекус ' + (index + 1) + ' на 1 человека'} />
             <Button variant="link" className="min-h-11 px-0" onClick={() => onSlots(day, slots.filter(slot => slot !== id), key)}>Убрать перекус</Button>
           </div>
         )
