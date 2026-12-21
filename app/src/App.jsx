@@ -1,65 +1,84 @@
-import RecipeCard from './components/RecipeCard.jsx'
-
-const recipes = [
-  {
-    id: 'borscht',
-    name: 'Борщ',
-    ingredients: [
-      { name: 'Говядина', grams: 60 },
-      { name: 'Картофель', grams: 70 },
-      { name: 'Капуста', grams: 50 },
-      { name: 'Свёкла', grams: 50 },
-      { name: 'Морковь', grams: 20 },
-      { name: 'Репчатый лук', grams: 20 },
-      { name: 'Томатная паста', grams: 10 },
-      { name: 'Растительное масло', grams: 5 },
-      { name: 'Соль', grams: 1 },
-    ],
-    instruction: 'Свари бульон из говядины. Добавь картофель и капусту. Потуши свёклу, морковь и лук с томатной пастой на масле, добавь в бульон и посоли. Вари до мягкости овощей.',
-  },
-  {
-    id: 'noodle-soup',
-    name: 'Суп-лапша',
-    ingredients: [
-      { name: 'Говядина', grams: 70 },
-      { name: 'Лапша', grams: 25 },
-      { name: 'Картофель', grams: 70 },
-      { name: 'Морковь', grams: 25 },
-      { name: 'Репчатый лук', grams: 20 },
-      { name: 'Соль', grams: 1 },
-    ],
-    instruction: 'Свари бульон из говядины. Добавь нарезанные картофель, морковь и лук. Когда овощи станут мягкими, добавь лапшу и соль. Вари лапшу столько, сколько указано на упаковке.',
-  },
-  {
-    id: 'lentil-soup',
-    name: 'Чечевичный суп',
-    ingredients: [
-      { name: 'Красная чечевица', grams: 60 },
-      { name: 'Морковь', grams: 40 },
-      { name: 'Репчатый лук', grams: 30 },
-      { name: 'Растительное масло', grams: 5 },
-      { name: 'Соль', grams: 1 },
-    ],
-    instruction: 'Обжарь морковь и лук на масле. Добавь промытую чечевицу, залей водой и посоли. Вари, пока чечевица не станет мягкой.',
-  },
-]
+import { useState } from 'react'
+import { Badge } from './components/ui/badge'
+import { Button } from './components/ui/button'
+import { Card } from './components/ui/card'
+import { Input } from './components/ui/input'
+import { Label } from './components/ui/label'
+import PlannerHeader from './components/PlannerHeader'
+import DayCard from './components/DayCard'
+import { DAYS, RECIPES, CATEGORIES } from './catalog'
+import { loadPlanner, savePlanner, validPeople, shoppingIsSafe, calculateShopping } from './storage'
 
 export default function App() {
-  return (
-    <main className="mx-auto max-w-[1240px] px-4 py-8 md:px-8">
-      <h1 className="mb-8 font-editorial text-display-mobile font-bold md:text-display">
-        meal planer на React
-      </h1>
+  const [initial] = useState(loadPlanner)
+  const [planner, setPlanner] = useState(initial.state)
+  const [people, setPeople] = useState(String(planner.people))
+  const [message, setMessage] = useState('')
+  const [expanded, setExpanded] = useState(true)
+  const recipes = [...RECIPES, ...planner.customRecipes]
+  const selected = Object.keys(planner.menu).filter(key => !key.includes('-snack-'))
+  const extra = selected.filter(key => key.includes('-extra-') || key.split('-').length === 2)
+  const capacity = DAYS.length * (1 + 2 * CATEGORIES.length) + extra.length
+  const invalid = !validPeople(Number(people))
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {recipes.map(({ id, name, ingredients, instruction }) => (
-          <RecipeCard
-            key={id}
-            name={name}
-            ingredients={ingredients}
-            instruction={instruction}
-          />
-        ))}
+  function update(next) {
+    const byId = new Map(recipes.map(recipe => [recipe.id, recipe]))
+    if (!shoppingIsSafe(byId, next.menu, next.portions)) {
+      setMessage('Слишком большой общий вес продуктов. Выбери другое блюдо.')
+      return
+    }
+    const totals = calculateShopping(byId, next.menu, next.people, next.portions)
+    const haveProducts = Object.fromEntries(Object.entries(next.haveProducts).filter(([id, weight]) => totals[id] === weight))
+    const updated = { ...next, haveProducts }
+    setPlanner(updated)
+    setMessage(initial.readOnly ? '' : savePlanner(updated))
+  }
+
+  function selectDish(key, id) {
+    const menu = { ...planner.menu }
+    const portions = { ...planner.portions }
+    if (id) menu[key] = id
+    else delete menu[key]
+    delete portions[key]
+    update({ ...planner, menu, portions })
+  }
+
+  function changePeople(event) {
+    const value = event.target.value
+    setPeople(value)
+    if (validPeople(Number(value))) update({ ...planner, people: Number(value) })
+  }
+
+  return (
+    <main className="min-h-screen bg-page px-4 pb-12 font-ui text-on-surface [--primary:#70451e] sm:px-8">
+      <div className="mx-auto max-w-7xl">
+        <PlannerHeader />
+        <Card className="gap-4 rounded-2xl bg-surface p-6 text-on-surface shadow-level-1 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-editorial text-2xl font-bold">Сколько вас за столом?</h2>
+            <p>По 1 порции каждого выбранного блюда на человека.</p>
+          </div>
+          <div>
+            <Label htmlFor="people" className="mb-2">Количество человек</Label>
+            <Input id="people" className="min-h-11 border-current/40" type="number" inputMode="numeric" min="1" max="100"
+              value={people} onChange={changePeople} aria-invalid={invalid} aria-describedby="people-error" />
+            <p id="people-error" className="text-red-800" role="alert">{invalid && 'Введи целое число от 1 до 100.'}</p>
+          </div>
+        </Card>
+        <p role="status" className="mt-4 text-red-900">{message || initial.message}</p>
+        <section aria-labelledby="week-title">
+          <div className="flex flex-wrap items-center gap-3 py-5">
+            <h2 id="week-title" className="font-editorial text-3xl font-bold">Меню на неделю</h2>
+            <Badge className="px-3 py-1">Выбрано {selected.length} из {capacity}</Badge>
+            <Button className="min-h-11 rounded-xl sm:ml-auto" aria-expanded={expanded} aria-controls="week"
+              onClick={() => setExpanded(!expanded)}>{expanded ? 'Свернуть' : 'Развернуть'}</Button>
+          </div>
+          <div id="week" className={expanded ? 'grid items-start gap-4 md:grid-cols-2 lg:grid-cols-4' : 'hidden'}>
+            {DAYS.map((name, day) => (
+              <DayCard key={name} name={name} day={day} menu={planner.menu} recipes={recipes} onSelect={selectDish} />
+            ))}
+          </div>
+        </section>
       </div>
     </main>
   )
