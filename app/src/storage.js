@@ -2,14 +2,14 @@ import { CATEGORIES, GROUPS, PRODUCTS, RECIPES } from './catalog.js'
 
 const STORAGE_KEY = 'menu-doma-v1';
 // Даже при 28 одинаковых блюдах на 100 человек сумма остаётся точным целым.
-const LEGACY_MAX_PORTION_GRAMS = Math.floor(Number.MAX_SAFE_INTEGER / (28 * 100));
+export const LEGACY_MAX_PORTION_GRAMS = Math.floor(Number.MAX_SAFE_INTEGER / (28 * 100));
 // Убирает лишние пробелы из названия.
-function cleanName(value) {
+export function cleanName(value) {
   return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
 }
 
 // Приводит название к виду, удобному для сравнения.
-function nameKey(value) {
+export function nameKey(value) {
   return cleanName(value).toLocaleLowerCase('ru-RU');
 }
 
@@ -19,7 +19,7 @@ function isRecord(value) {
 }
 
 // Проверяет значения КБЖУ и основу веса продукта.
-function validNutrition(value) {
+export function validNutrition(value) {
   return isRecord(value) && ['kcal', 'protein', 'fat', 'carbs'].every(key => typeof value[key] === 'number' && Number.isFinite(value[key]) && value[key] >= 0) &&
     value.kcal <= 1000 && value.protein + value.fat + value.carbs <= 100 &&
     (value.basis === 'whole' || value.basis === 'edible') &&
@@ -28,7 +28,7 @@ function validNutrition(value) {
 }
 
 // Находит идентификатор продукта по названию.
-function findProduct(name, products = PRODUCTS) {
+export function findProduct(name, products = PRODUCTS) {
   const key = nameKey(name);
   return Object.keys(products).find(id => nameKey(products[id][0]) === key);
 }

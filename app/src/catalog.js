@@ -118,3 +118,10 @@ export const BREAKFAST_RECIPES = new Set([
   'new-blini-curd','new-blini-apple','new-curd-apple-bake','new-curd-raisins-bake',
   'new-curd-apple-cup','new-curd-raisins-cup','new-milk-noodle-soup','new-sweet-rice-pudding','new-sweet-rice-apples'
 ]);
+export const SNACK_RECIPES = new Set([
+  'new-snack-apple','new-snack-apple-raisins','new-snack-curd-honey','new-snack-curd-apple',
+  'new-snack-carrot-cucumber','new-snack-boiled-egg','baked-apple','new-apple-curd-baked',
+  'new-apple-sourcream-baked','new-curd-apple-cup','new-curd-raisins-cup',
+  'new-breakfast-curd-sourcream','new-syrniki','new-syrniki-raisins','new-curd-apple-bake',
+  'new-curd-raisins-bake','new-carrot-apple-salad','new-curd-veg-salad'
+]);

@@ -1,10 +1,11 @@
+import Snacks from './Snacks'
 import { useState } from 'react'
 import { Card } from './ui/card'
 import { Button } from './ui/button'
 import { MEAL_TIMES } from '../catalog'
 import Meal from './Meal'
 
-export default function DayCard({ day, name, menu, recipes, onSelect }) {
+export default function DayCard({ day, name, menu, recipes, onSelect, slots, onSlots, onCreate }) {
   const [expanded, setExpanded] = useState(false)
   return (
     <Card className="min-w-0 gap-0 rounded-2xl bg-surface px-4 py-2 text-on-surface shadow-level-1">
@@ -21,6 +22,7 @@ export default function DayCard({ day, name, menu, recipes, onSelect }) {
         {MEAL_TIMES.map(([meal, title]) => (
           <Meal key={meal} day={day} meal={meal} title={title} menu={menu} recipes={recipes} onSelect={onSelect} />
         ))}
+        <Snacks day={day} slots={slots} menu={menu} recipes={recipes} onSelect={onSelect} onSlots={onSlots} onCreate={onCreate} />
       </div>
     </Card>
   )
