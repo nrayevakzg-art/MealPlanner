@@ -1,12 +1,35 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru" class="scheme-light bg-page">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>app</title>
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>meal planer на React</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-page: #d8e2d6;
+        --color-primary: #70451e;
+        --color-surface: #f8f7ef;
+        --color-on-surface: #21362a;
+
+        --font-ui: Arial, Helvetica, sans-serif;
+        --font-editorial: Georgia, "Times New Roman", serif;
+        --text-display: clamp(44px, 5.5vw, 72px);
+        --text-display--line-height: 1.1;
+        --text-display-mobile: clamp(36px, 11vw, 48px);
+        --text-display-mobile--line-height: 1.1;
+        --text-title: 21px;
+        --text-title--line-height: 1.45;
+        --text-body: 15px;
+
+        --radius-extra-large: 16px;
+        --shadow-level-1: 0 1px 2px #0000004d, 0 1px 3px 1px #00000026;
+      }
+    </style>
   </head>
-  <body>
+  <body class="font-ui text-body leading-relaxed text-on-surface">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

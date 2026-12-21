@@ -1,122 +1,66 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import RecipeCard from './components/RecipeCard.jsx'
 
-function App() {
-  const [count, setCount] = useState(0)
+const recipes = [
+  {
+    id: 'borscht',
+    name: 'Борщ',
+    ingredients: [
+      { name: 'Говядина', grams: 60 },
+      { name: 'Картофель', grams: 70 },
+      { name: 'Капуста', grams: 50 },
+      { name: 'Свёкла', grams: 50 },
+      { name: 'Морковь', grams: 20 },
+      { name: 'Репчатый лук', grams: 20 },
+      { name: 'Томатная паста', grams: 10 },
+      { name: 'Растительное масло', grams: 5 },
+      { name: 'Соль', grams: 1 },
+    ],
+    instruction: 'Свари бульон из говядины. Добавь картофель и капусту. Потуши свёклу, морковь и лук с томатной пастой на масле, добавь в бульон и посоли. Вари до мягкости овощей.',
+  },
+  {
+    id: 'noodle-soup',
+    name: 'Суп-лапша',
+    ingredients: [
+      { name: 'Говядина', grams: 70 },
+      { name: 'Лапша', grams: 25 },
+      { name: 'Картофель', grams: 70 },
+      { name: 'Морковь', grams: 25 },
+      { name: 'Репчатый лук', grams: 20 },
+      { name: 'Соль', grams: 1 },
+    ],
+    instruction: 'Свари бульон из говядины. Добавь нарезанные картофель, морковь и лук. Когда овощи станут мягкими, добавь лапшу и соль. Вари лапшу столько, сколько указано на упаковке.',
+  },
+  {
+    id: 'lentil-soup',
+    name: 'Чечевичный суп',
+    ingredients: [
+      { name: 'Красная чечевица', grams: 60 },
+      { name: 'Морковь', grams: 40 },
+      { name: 'Репчатый лук', grams: 30 },
+      { name: 'Растительное масло', grams: 5 },
+      { name: 'Соль', grams: 1 },
+    ],
+    instruction: 'Обжарь морковь и лук на масле. Добавь промытую чечевицу, залей водой и посоли. Вари, пока чечевица не станет мягкой.',
+  },
+]
 
+export default function App() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <main className="mx-auto max-w-[1240px] px-4 py-8 md:px-8">
+      <h1 className="mb-8 font-editorial text-display-mobile font-bold md:text-display">
+        meal planer на React
+      </h1>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {recipes.map(({ id, name, ingredients, instruction }) => (
+          <RecipeCard
+            key={id}
+            name={name}
+            ingredients={ingredients}
+            instruction={instruction}
+          />
+        ))}
+      </div>
+    </main>
   )
 }
-
-export default App
