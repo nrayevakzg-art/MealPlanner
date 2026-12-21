@@ -12,7 +12,7 @@ export function nutritionNumber(text) {
   return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(trimmed) ? Number(trimmed) : NaN;
 }
 // Подбирает первый свободный идентификатор с заданным началом.
-function nextId(prefix, exists) {
+export function nextId(prefix, exists) {
   let n = 1;
   while (exists(`${prefix}${n}`)) n++;
   return `${prefix}${n}`;

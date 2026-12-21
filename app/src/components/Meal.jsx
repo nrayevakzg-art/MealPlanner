@@ -1,3 +1,5 @@
+import NutritionTotal from './NutritionTotal'
+import Portion from './Portion'
 import { Label } from './ui/label'
 import { BREAKFAST_RECIPES, CATEGORIES } from '../catalog'
 
@@ -5,7 +7,7 @@ function option(recipe) {
   return <option key={recipe.id} value={recipe.id}>{recipe.name}</option>
 }
 
-export default function Meal({ day, meal, title, menu, recipes, onSelect }) {
+export default function Meal({ nutrition, day, meal, title, menu, recipes, onSelect }) {
   const prefix = day + '-' + meal
   const breakfast = meal === 'breakfast'
   const fields = breakfast
@@ -35,8 +37,10 @@ export default function Meal({ day, meal, title, menu, recipes, onSelect }) {
               <optgroup label="Другие блюда и свои рецепты">{recipes.filter(recipe => !BREAKFAST_RECIPES.has(recipe.id)).map(option)}</optgroup>
             </> : recipes.filter(recipe => recipe.category === category).map(option)}
           </select>
+          <Portion slot={key} nutrition={nutrition} />
         </div>
       ))}
+      <NutritionTotal title={title + ' на 1 человека'} dishes={fields.map(([key]) => nutrition.dishes[key]).filter(Boolean)} />
     </details>
   )
 }

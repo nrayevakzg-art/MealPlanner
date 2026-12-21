@@ -1,3 +1,4 @@
+import NutritionTotal from './NutritionTotal'
 import Snacks from './Snacks'
 import { useState } from 'react'
 import { Card } from './ui/card'
@@ -5,7 +6,7 @@ import { Button } from './ui/button'
 import { MEAL_TIMES } from '../catalog'
 import Meal from './Meal'
 
-export default function DayCard({ day, name, menu, recipes, onSelect, slots, onSlots, onCreate }) {
+export default function DayCard({ nutrition, day, name, menu, recipes, onSelect, slots, onSlots, onCreate }) {
   const [expanded, setExpanded] = useState(false)
   return (
     <Card className="min-w-0 gap-0 rounded-2xl bg-surface px-4 py-2 text-on-surface shadow-level-1">
@@ -20,9 +21,11 @@ export default function DayCard({ day, name, menu, recipes, onSelect, slots, onS
       </h3>
       <div id={'day-' + day} className={expanded ? '' : 'max-md:hidden'}>
         {MEAL_TIMES.map(([meal, title]) => (
-          <Meal key={meal} day={day} meal={meal} title={title} menu={menu} recipes={recipes} onSelect={onSelect} />
+          <Meal nutrition={nutrition} key={meal} day={day} meal={meal} title={title} menu={menu} recipes={recipes} onSelect={onSelect} />
         ))}
-        <Snacks day={day} slots={slots} menu={menu} recipes={recipes} onSelect={onSelect} onSlots={onSlots} onCreate={onCreate} />
+        <Snacks nutrition={nutrition} day={day} slots={slots} menu={menu} recipes={recipes} onSelect={onSelect} onSlots={onSlots} onCreate={onCreate} />
+        <NutritionTotal title="КБЖУ за день на 1 человека" limit={nutrition.limit}
+          dishes={Object.keys(menu).filter(key => key.startsWith(day + '-')).map(key => nutrition.dishes[key])} />
       </div>
     </Card>
   )

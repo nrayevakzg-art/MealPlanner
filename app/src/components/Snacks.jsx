@@ -1,8 +1,9 @@
+import Portion from './Portion'
 import { Button } from './ui/button'
 import { SNACK_RECIPES } from '../catalog'
 import RecipeField from './RecipeField'
 
-export default function Snacks({ day, slots, menu, recipes, onSelect, onSlots, onCreate }) {
+export default function Snacks({ nutrition, day, slots, menu, recipes, onSelect, onSlots, onCreate }) {
   const options = recipes.filter(recipe => SNACK_RECIPES.has(recipe.id) || recipe.snack)
 
   function add() {
@@ -26,6 +27,7 @@ export default function Snacks({ day, slots, menu, recipes, onSelect, onSlots, o
               {previous && <option value={value}>{previous.name}</option>}
               <option value="add">+ Добавить свой перекус</option>
             </RecipeField>
+            <Portion slot={key} nutrition={nutrition} title={'Перекус ' + (index + 1) + ' на 1 человека'} />
             <Button variant="link" className="min-h-11 px-0" onClick={() => onSlots(day, slots.filter(slot => slot !== id), key)}>Убрать перекус</Button>
           </div>
         )

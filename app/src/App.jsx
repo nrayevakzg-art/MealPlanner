@@ -1,3 +1,7 @@
+import NutritionGuide from './components/NutritionGuide'
+import RecipeField from './components/RecipeField'
+import { calculateDish } from './nutrition'
+import { nextId } from './recipes'
 import RecipeDialog from './components/RecipeDialog'
 import SavedRecipes from './components/SavedRecipes'
 import { useState } from 'react'
@@ -10,6 +14,10 @@ import PlannerHeader from './components/PlannerHeader'
 import DayCard from './components/DayCard'
 import { DAYS, RECIPES, CATEGORIES, PRODUCTS } from './catalog'
 import { loadPlanner, savePlanner, validPeople, shoppingIsSafe, calculateShopping } from './storage'
+
+function validLimit(value) {
+  return /^[0-9]+$/.test(value) && Number(value) >= 1 && Number(value) <= 100000
+}
 
 export default function App() {
   const [initial] = useState(loadPlanner)
@@ -25,6 +33,38 @@ export default function App() {
   const extra = selected.filter(key => key.includes('-extra-') || key.split('-').length === 2)
   const capacity = DAYS.length * (1 + 2 * CATEGORIES.length) + extra.length + Object.values(planner.snackSlots).flat().length
   const invalid = !validPeople(Number(people))
+
+  const [limit, setLimit] = useState(String(planner.calorieLimit ?? ''))
+  const limitValid = limit === '' || validLimit(limit)
+  const dishes = Object.fromEntries(selected.map(key => {
+    const recipe = recipes.find(item => item.id === planner.menu[key])
+    return [key, calculateDish(recipe, planner.portions[key] ?? 100, products, planner.customNutrition)]
+  }))
+
+  function changeLimit(value) {
+    setLimit(value)
+    if (value === '') update({ ...planner, calorieLimit: null })
+    else if (validLimit(value)) {
+      update({ ...planner, calorieLimit: Number(value) })
+    }
+  }
+
+  function changePortion(key, percent) {
+    const portions = { ...planner.portions }
+    if (percent === 100) delete portions[key]
+    else portions[key] = percent
+    update({ ...planner, portions })
+  }
+
+  function saveNutrition(id, name, group, value) {
+    const customProducts = { ...planner.customProducts }
+    const customNutrition = { ...planner.customNutrition }
+    const key = id ?? nextId('user-product-', candidate => Object.hasOwn(products, candidate))
+    if (!id) customProducts[key] = [name, group]
+    if (value) customNutrition[key] = value
+    else delete customNutrition[key]
+    update({ ...planner, customProducts, customNutrition })
+  }
 
   function update(next) {
     const byId = new Map([...RECIPES, ...next.customRecipes].map(recipe => [recipe.id, recipe]))
@@ -100,6 +140,7 @@ export default function App() {
         </Card>
         <SavedRecipes recipes={planner.customRecipes} products={products} selected={savedId}
           onSelect={setSavedId} onAdd={() => setEditor('recipe')} />
+        <NutritionGuide products={products} custom={planner.customNutrition} onSave={saveNutrition} />
         {editor && <RecipeDialog snack={editor !== 'recipe'} recipes={recipes} products={products}
           onSave={saveRecipe} onClose={() => setEditor(null)} />}
         <p role="status" className="mt-4 text-red-900">{message || initial.message}</p>
@@ -110,9 +151,15 @@ export default function App() {
             <Button className="min-h-11 rounded-xl sm:ml-auto" aria-expanded={expanded} aria-controls="week"
               onClick={() => setExpanded(!expanded)}>{expanded ? 'Свернуть' : 'Развернуть'}</Button>
           </div>
+          {expanded && <div className="mb-4 grid items-center gap-4 rounded-2xl bg-surface p-4 md:grid-cols-2">
+            <RecipeField id="calorie-limit" label="Лимит ккал в день на 1 человека" value={limit} inputMode="numeric"
+              placeholder="Без лимита" onChange={changeLimit} error={!limitValid && 'Введи целое число от 1 до 100000 или очисти поле.'} />
+            <p className="text-sm">КБЖУ рассчитаны примерно на 1 человека по сырым ингредиентам. Количество людей влияет только на закупку.</p>
+          </div>}
           <div id="week" className={expanded ? 'grid items-start gap-4 md:grid-cols-2 lg:grid-cols-4' : 'hidden'}>
             {DAYS.map((name, day) => (
               <DayCard key={name} name={name} day={day} menu={planner.menu} recipes={recipes} onSelect={selectDish}
+                nutrition={{ dishes, onChange: changePortion, limit: limitValid ? planner.calorieLimit : null }}
                 slots={planner.snackSlots[day] ?? []} onSlots={changeSlots} onCreate={setEditor} />
             ))}
           </div>
