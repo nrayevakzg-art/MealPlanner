@@ -17,7 +17,7 @@ export default function SavedRecipes({ recipes, products, selected, onSelect, on
             </option>
           ))}
         </RecipeField>
-        <Button className="min-h-11" onClick={onAdd}>Добавить рецепт</Button>
+        <Button size="xl" onClick={onAdd}>Добавить рецепт</Button>
       </div>
       {current && <div className="wrap-anywhere" aria-live="polite">
         <h3 className="font-editorial text-xl font-bold">{current.name}</h3>
