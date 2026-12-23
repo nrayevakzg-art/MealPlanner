@@ -1,3 +1,4 @@
+import FeedbackForm from './components/FeedbackForm'
 import { useMove } from './useMove'
 import MoveDialog from './components/MoveDialog'
 import ShoppingList from './components/ShoppingList'
@@ -186,8 +187,9 @@ export default function App() {
             ))}
           </div>
         </section>
-        <ShoppingList totals={totals} products={products} recipes={recipes} have={planner.haveProducts}
+        <ShoppingList people={planner.people} totals={totals} products={products} recipes={recipes} have={planner.haveProducts}
           invalid={invalid} onToggle={toggleProduct} />
+        <FeedbackForm />
       </div>
     </main>
   )
